@@ -1,4 +1,4 @@
-﻿if not GamePadX then return end
+if not GamePadX then return end
 
 local GPX = GamePadX
 local Mode = {}
@@ -228,7 +228,8 @@ function Mode:UpdateIndicator()
         return
     end
 
-    if not self.activeContext then
+    -- Settings already identifies the surface; this indicator covers its title.
+    if not self.activeContext or self.activeContext == "settings" then
         self.indicator:Hide()
         return
     end
@@ -301,6 +302,10 @@ function Mode:SetFocus(index)
     self.index = index
     if self.currentFrame then
         self:ShowFocus(self.currentFrame)
+        local context = self:GetContext(self.activeContext)
+        if context and context.onFocus then
+            context.onFocus(self, self.currentFrame)
+        end
     end
     self:UpdateIndicator()
 end

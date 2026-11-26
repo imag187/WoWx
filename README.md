@@ -2,6 +2,16 @@
 
 WoWX is a WotLK 3.3.5a addon aimed at couch play, reduced-button control surfaces, and accessibility-focused input. It treats controller mappings as ordinary WoW key presses so Linux tools like AntiMicroX or Steam Input can stay outside the addon.
 
+## CoA installation
+
+Extract the release ZIP into your client's `Interface/AddOns` folder so that `Interface/AddOns/WoWX/WoWX.toc` exists. Restart the client, enable WoWX in the AddOns list, and use `/wowx enable` in game to activate it for your character. Open `/wowx config` to configure the bar, mappings, and optional unit frames. Controller buttons must be mapped to keyboard keys by an external mapper; this client does not provide native controller input to WoWX.
+
+The player and target frames are under active development. Templar's Oath Chain was tested on a CoA server; other suggested class resources and mechanics need verification on your server. Party and raid replacements are not included in this release.
+
+## Build an addon ZIP
+
+With Python 3 installed, run `python tools/package_addon.py --addon . --output dist/WoWX.zip` from the addon checkout. The script checks TOC entries and packages runtime files under `WoWX/`, leaving development files and handoff notes out. Point `--addon` at another WoWX checkout, such as Forever, to package that flavor's files; validate that build on its target client before release.
+
 ## Practical Hardware Note
 
 For truly keyboardless couch play, a small attachable Bluetooth keyboard is strongly recommended as a fallback input device. This is especially useful for occasional text entry, edge-case UI interactions, and recovery actions when protected Blizzard panels cannot be safely opened from secure controller bindings.

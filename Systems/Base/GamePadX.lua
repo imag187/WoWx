@@ -78,20 +78,20 @@ GPX.inputStyles = {
         confirmLabel = "A",
         shortModifierLabels = { "L1", "R1", "L3" },
         buttonTextures = {
-            ["D-Left"]  = "Interface\\AddOns\\WoWX\\Textures\\XBOX\\CP_L_LEFT",
-            ["D-Up"]    = "Interface\\AddOns\\WoWX\\Textures\\XBOX\\CP_L_UP",
-            ["D-Right"] = "Interface\\AddOns\\WoWX\\Textures\\XBOX\\CP_L_RIGHT",
-            ["D-Down"]  = "Interface\\AddOns\\WoWX\\Textures\\XBOX\\CP_L_DOWN",
-            ["Back"]    = "Interface\\AddOns\\WoWX\\Textures\\XBOX\\CP_X_LEFT",
-            ["Start"]   = "Interface\\AddOns\\WoWX\\Textures\\XBOX\\CP_X_RIGHT",
-            ["X"]       = "Interface\\AddOns\\WoWX\\Textures\\XBOX\\CP_R_LEFT",
-            ["Y"]       = "Interface\\AddOns\\WoWX\\Textures\\XBOX\\CP_R_UP",
-            ["B"]       = "Interface\\AddOns\\WoWX\\Textures\\XBOX\\CP_R_RIGHT",
-            ["A"]       = "Interface\\AddOns\\WoWX\\Textures\\XBOX\\CP_R_DOWN",
-            ["L1"]      = "Interface\\AddOns\\WoWX\\Textures\\XBOX\\CP_TL1",
-            ["R1"]      = "Interface\\AddOns\\WoWX\\Textures\\XBOX\\CP_TR1",
-            ["L3"]      = "Interface\\AddOns\\WoWX\\Textures\\XBOX\\CP_T_L3",
-            ["R3"]      = "Interface\\AddOns\\WoWX\\Textures\\XBOX\\CP_T_R3",
+            ["D-Left"]  = "Interface\\AddOns\\WoWX\\Textures\\Controller\\XBOX\\CP_L_LEFT.tga",
+            ["D-Up"]    = "Interface\\AddOns\\WoWX\\Textures\\Controller\\XBOX\\CP_L_UP.tga",
+            ["D-Right"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\XBOX\\CP_L_RIGHT.tga",
+            ["D-Down"]  = "Interface\\AddOns\\WoWX\\Textures\\Controller\\XBOX\\CP_L_DOWN.tga",
+            ["Back"]    = "Interface\\AddOns\\WoWX\\Textures\\Controller\\XBOX\\CP_X_LEFT.tga",
+            ["Start"]   = "Interface\\AddOns\\WoWX\\Textures\\Controller\\XBOX\\CP_X_RIGHT.tga",
+            ["X"]       = "Interface\\AddOns\\WoWX\\Textures\\Controller\\XBOX\\CP_R_LEFT.tga",
+            ["Y"]       = "Interface\\AddOns\\WoWX\\Textures\\Controller\\XBOX\\CP_R_UP.tga",
+            ["B"]       = "Interface\\AddOns\\WoWX\\Textures\\Controller\\XBOX\\CP_R_RIGHT.tga",
+            ["A"]       = "Interface\\AddOns\\WoWX\\Textures\\Controller\\XBOX\\CP_R_DOWN.tga",
+            ["L1"]      = "Interface\\AddOns\\WoWX\\Textures\\Controller\\XBOX\\CP_TL1.tga",
+            ["R1"]      = "Interface\\AddOns\\WoWX\\Textures\\Controller\\XBOX\\CP_TR1.tga",
+            ["L3"]      = "Interface\\AddOns\\WoWX\\Textures\\Controller\\XBOX\\CP_T_L3.tga",
+            ["R3"]      = "Interface\\AddOns\\WoWX\\Textures\\Controller\\XBOX\\CP_T_R3.tga",
         },
     },
     playstation = {
@@ -104,23 +104,23 @@ GPX.inputStyles = {
         shortModifierLabels = { "R1", "L1", "L3" },
         confirmLabel = "Cross",
         buttonTextures = {
-            ["D-Left"]   = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_L_LEFT",
-            ["D-Up"]     = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_L_UP",
-            ["D-Right"]  = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_L_RIGHT",
-            ["D-Down"]   = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_L_DOWN",
-            ["Share"]    = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_X_LEFT",
-            ["Options"]  = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_X_RIGHT",
-            ["Square"]   = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_R_LEFT",
-            ["Triangle"] = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_R_UP",
-            ["Circle"]   = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_R_RIGHT",
-            ["Cross"]    = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_R_DOWN",
-            ["X"]        = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_R_DOWN",
-            ["L1"]       = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_TL1",
-            ["R1"]       = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_TR1",
-            ["L2"]       = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_TL2",
-            ["R2"]       = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_TR2",
-            ["L3"]       = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_T_L3",
-            ["R3"]       = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_T_R3",
+            ["D-Left"]   = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_L_LEFT.tga",
+            ["D-Up"]     = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_L_UP.tga",
+            ["D-Right"]  = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_L_RIGHT.tga",
+            ["D-Down"]   = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_L_DOWN.tga",
+            ["Share"]    = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_X_LEFT.tga",
+            ["Options"]  = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_X_RIGHT.tga",
+            ["Square"]   = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_R_LEFT.tga",
+            ["Triangle"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_R_UP.tga",
+            ["Circle"]   = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_R_RIGHT.tga",
+            ["Cross"]    = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_R_DOWN.tga",
+            ["X"]        = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_R_DOWN.tga",
+            ["L1"]       = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_TL1.tga",
+            ["R1"]       = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_TR1.tga",
+            ["L2"]       = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_TL2.tga",
+            ["R2"]       = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_TR2.tga",
+            ["L3"]       = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_T_L3.tga",
+            ["R3"]       = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_T_R3.tga",
         },
     },
     switch = {
@@ -133,20 +133,20 @@ GPX.inputStyles = {
         confirmLabel = "B",
         shortModifierLabels = { "L", "R", "L3" },
         buttonTextures = {
-            ["D-Left"] = "Interface\\AddOns\\WoWX\\Textures\\SWITCH\\CP_L_LEFT",
-            ["D-Up"] = "Interface\\AddOns\\WoWX\\Textures\\SWITCH\\CP_L_UP",
-            ["D-Right"] = "Interface\\AddOns\\WoWX\\Textures\\SWITCH\\CP_L_RIGHT",
-            ["D-Down"] = "Interface\\AddOns\\WoWX\\Textures\\SWITCH\\CP_L_DOWN",
-            ["Minus"] = "Interface\\AddOns\\WoWX\\Textures\\SWITCH\\CP_X_LEFT",
-            ["Plus"] = "Interface\\AddOns\\WoWX\\Textures\\SWITCH\\CP_X_RIGHT",
-            ["X"] = "Interface\\AddOns\\WoWX\\Textures\\SWITCH\\CP_R_UP",
-            ["A"] = "Interface\\AddOns\\WoWX\\Textures\\SWITCH\\CP_R_RIGHT",
-            ["B"] = "Interface\\AddOns\\WoWX\\Textures\\SWITCH\\CP_R_DOWN",
-            ["Y"] = "Interface\\AddOns\\WoWX\\Textures\\SWITCH\\CP_R_LEFT",
-            ["L"] = "Interface\\AddOns\\WoWX\\Textures\\SWITCH\\CP_TL1",
-            ["R"] = "Interface\\AddOns\\WoWX\\Textures\\SWITCH\\CP_TR1",
-            ["L3"] = "Interface\\AddOns\\WoWX\\Textures\\SWITCH\\CP_T_L3",
-            ["R3"] = "Interface\\AddOns\\WoWX\\Textures\\SWITCH\\CP_T_R3",
+            ["D-Left"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\SWITCH\\CP_L_LEFT.tga",
+            ["D-Up"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\SWITCH\\CP_L_UP.tga",
+            ["D-Right"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\SWITCH\\CP_L_RIGHT.tga",
+            ["D-Down"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\SWITCH\\CP_L_DOWN.tga",
+            ["Minus"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\SWITCH\\CP_X_LEFT.tga",
+            ["Plus"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\SWITCH\\CP_X_RIGHT.tga",
+            ["X"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\SWITCH\\CP_R_UP.tga",
+            ["A"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\SWITCH\\CP_R_RIGHT.tga",
+            ["B"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\SWITCH\\CP_R_DOWN.tga",
+            ["Y"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\SWITCH\\CP_R_LEFT.tga",
+            ["L"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\SWITCH\\CP_TL1.tga",
+            ["R"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\SWITCH\\CP_TR1.tga",
+            ["L3"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\SWITCH\\CP_T_L3.tga",
+            ["R3"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\SWITCH\\CP_T_R3.tga",
         },
     },
     generic = {
@@ -662,7 +662,16 @@ function GPX:ApplyMachineScopedState(silent)
     end
 
     if state.gameTypeDB then
-        self.db.ui.gameTypeDB = self:DeepCopy(state.gameTypeDB)
+        -- Machine snapshots predate the shared class library. Loading one must
+        -- not replace this character's current class selection or migration state.
+        local current = self.db.ui.gameTypeDB
+        local restored = self:DeepCopy(state.gameTypeDB)
+        if current then
+            restored.activeProfileId = current.activeProfileId
+            restored.classProfiles = current.classProfiles
+            restored.classLibraryMigrated = current.classLibraryMigrated
+        end
+        self.db.ui.gameTypeDB = restored
     end
 
     if not silent then
@@ -3182,6 +3191,9 @@ end
 
 function GPX:ShowOutputWindow()
     local frame = self:EnsureOutputWindow()
+    -- Settings also uses DIALOG strata; its child panels can otherwise cover
+    -- the output even after Raise(), including the aura inspector results.
+    frame:SetFrameStrata("FULLSCREEN_DIALOG")
     frame:Show()
     if frame._wowxOutputRender then
         frame._wowxOutputRender()
@@ -3520,6 +3532,14 @@ function GPX:ApplyBaseActionBindings()
     self:PersistBindings("apply")
 end
 
+local keyboardActionDefaults = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=" }
+function GPX:GetKeyboardActionKey(slot)
+    local index = tonumber(slot)
+    if not index or index < 1 or index > 12 then return nil end
+    local engine = self.db and self.db.ui and self.db.ui.bindingEngine
+    return (engine and engine.keyboardActionKeys and engine.keyboardActionKeys[index]) or keyboardActionDefaults[index]
+end
+
 function GPX:ApplyBindings(silent)
     if not self.db or not self.db.enabled then return end
 
@@ -3601,7 +3621,10 @@ function GPX:ApplyBindings(silent)
     local effectiveModifiers = self:GetEffectiveModifierKeys(setup)
     local ok, fail = 0, 0
     local useModifierPages = self.db and self.db.ui and self.db.ui.visualBar and self.db.ui.visualBar.modifierPages == true
-    local numberRowKeys = { "1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "-", "=" }
+    local numberRowKeys = {}
+    for index = 1, 12 do
+        numberRowKeys[index] = controllerEnabled and keyboardActionDefaults[index] or self:GetKeyboardActionKey(index)
+    end
     local stickyPage = (not useSetupKeys) and (engine.stickyPage or "") or ""
     local activeMenuKey = setup and setup.menuKey or nil
     local activeLookKey = setup and setup.lookKey or nil
@@ -4152,11 +4175,13 @@ function GPX:Slash(msg)
         self.db.characterOptIn = true
         self.db.enabled = true
         self:ApplyBindings()
+        if self.UnitFrames then self.UnitFrames:RefreshVisibility() end
 
     elseif cmd == "disable" then
         self.db.characterOptIn = false
         self.db.enabled = false
         self:ClearBindings()
+        if self.UnitFrames then self.UnitFrames:RefreshVisibility() end
 
     elseif cmd == "toggle" then
         local argFull = string.lower((rest or ""):match("^%s*(.-)%s*$"))
@@ -4196,6 +4221,7 @@ function GPX:Slash(msg)
         if self.MinimapButton and self.MinimapButton.Refresh then
             self.MinimapButton:Refresh()
         end
+        if self.UnitFrames then self.UnitFrames:RefreshVisibility() end
 
     elseif cmd == "reload" then
         self:ClearBindings(true)

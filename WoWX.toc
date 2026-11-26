@@ -2,12 +2,13 @@
 ## Title: WoWX
 ## Notes: Modernized WotLK couch-play addon for controller, keyboard, and accessibility-focused input. Designed for Linux + AntiMicroX. No cloud sync.
 ## Author: WoWX
-## Version: 2.1.0
+## Version: 2.2.0-coa.1
 ## SavedVariables: WoWXProfilesDB
 ## SavedVariablesPerCharacter: WoWXDB, GamePadXDB
 
 WoWX.lua
 Systems\Core\SystemRegistry.lua
+Systems\Core\ClassResources.lua
 Systems\Base\GamePadX.lua
 Systems\Input\Gamepad\GamepadSystem.lua
 Systems\Input\Gamepad\Camera.lua
@@ -25,4 +26,5 @@ Systems\SpellGrid\SpellRing.lua
 Systems\Cues\DispelPrompt.lua
 Systems\Cues\UnitFrameCues.lua
 Systems\UnitFrames\WoWXUnitFrames.lua
+Systems\UnitFrames\OtherUnitFrames.lua
 Systems\UnitFrames\ResourcePresets.lua

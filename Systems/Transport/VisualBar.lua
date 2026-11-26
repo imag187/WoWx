@@ -18,22 +18,25 @@ local function SetFrameShown(frame, shown)
 end
 
 local PS5Icons = {
-    ["1"] = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_R_LEFT",
-    ["2"] = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_R_UP",
-    ["3"] = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_R_RIGHT",
-    ["4"] = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_X_LEFT",
-    ["5"] = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_X_RIGHT",
-    ["6"] = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_L_LEFT",
-    ["7"] = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_L_UP",
-    ["8"] = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_L_RIGHT",
-    ["9"] = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_L_DOWN",
-    ["0"] = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_R_DOWN",
+    ["1"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_R_LEFT.tga",
+    ["2"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_R_UP.tga",
+    ["3"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_R_RIGHT.tga",
+    ["4"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_X_LEFT.tga",
+    ["5"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_X_RIGHT.tga",
+    ["6"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_L_LEFT.tga",
+    ["7"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_L_UP.tga",
+    ["8"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_L_RIGHT.tga",
+    ["9"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_L_DOWN.tga",
+    ["0"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_R_DOWN.tga",
 }
 
+local KEYCAP_SQUARE = "Interface\\AddOns\\WoWX\\Textures\\Keys\\KeyCap.tga"
+local KEYCAP_WIDE = "Interface\\AddOns\\WoWX\\Textures\\Keys\\KeyCapWide.tga"
+
 local modifierIconPaths = {
-    ["SHIFT"] = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_TR1",
-    ["ALT"] = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_TL1",
-    ["CTRL"] = "Interface\\AddOns\\WoWX\\Textures\\PS5\\CP_T_L3",
+    ["SHIFT"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_TR1.tga",
+    ["ALT"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_TL1.tga",
+    ["CTRL"] = "Interface\\AddOns\\WoWX\\Textures\\Controller\\PS5\\CP_T_L3.tga",
 }
 
 local modifierStates = {
@@ -158,6 +161,8 @@ local function getLayoutProfileSnapshot()
     local config = ensureVisualBarConfig()
     return {
         inputMode = GPX:IsControllerEnabled() and "controller" or "keyboard",
+        playerFramePosition = GPX:DeepCopy((GPX.db and GPX.db.ui and GPX.db.ui.unitFrames and GPX.db.ui.unitFrames.position)
+            or { point = "TOPLEFT", relativePoint = "TOPLEFT", x = 30, y = -220 }),
         layout = copyLayoutTable(config.layout),
         point = copyPoint(config.point, GPX.defaults.ui.visualBar.point),
         progressPoint = copyPoint(config.progressPoint, GPX.defaults.ui.visualBar.progressPoint),
@@ -244,6 +249,9 @@ function Bar:ApplyLayoutProfile(profileName)
     if snapshot.petScale ~= nil then config.petScale = snapshot.petScale end
     if snapshot.vehicleScale ~= nil then config.vehicleScale = snapshot.vehicleScale end
     config.layoutProfile = name
+    if snapshot.playerFramePosition and GPX.UnitFrames and GPX.UnitFrames.SetPosition then
+        GPX.UnitFrames:SetPosition(snapshot.playerFramePosition)
+    end
     self:UpdateAll()
     return true
 end
@@ -519,10 +527,12 @@ local function ensureSlotWrapper(frame)
 
         function stroke:Hide()
             self.top:Hide(); self.bottom:Hide(); self.left:Hide(); self.right:Hide()
+            if self.rounded then self.rounded:Hide() end
         end
 
         function stroke:Show()
             self.top:Show(); self.bottom:Show(); self.left:Show(); self.right:Show()
+            if self.rounded then self.rounded:Show() end
         end
 
         function stroke:SetVertexColor(r, g, b, a)
@@ -551,6 +561,10 @@ local function ensureSlotWrapper(frame)
 
     local function setStrokeColor(stroke, r, g, b, a)
         if not stroke then return end
+        if stroke.rounded then
+            stroke.rounded:SetBackdropBorderColor(r, g, b, a)
+            a = 0
+        end
         stroke.top:SetVertexColor(r, g, b, a)
         stroke.bottom:SetVertexColor(r, g, b, a)
         stroke.left:SetVertexColor(r, g, b, a)
@@ -562,6 +576,10 @@ local function ensureSlotWrapper(frame)
     panel:SetVertexColor(0.07, 0.09, 0.12, 0.22)
 
     local border = createStroke(frame, 0, 2, "OVERLAY")
+    border.rounded = CreateFrame("Frame", nil, frame)
+    border.rounded:SetAllPoints(panel)
+    border.rounded:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border", edgeSize=8})
+    border.rounded:EnableMouse(false)
     setStrokeColor(border, 0.22, 0.66, 0.98, 0.95)
 
     local tint = createStroke(frame, 0, 2, "OVERLAY")
@@ -1767,6 +1785,9 @@ function Bar:CreateLayoutEditor()
     subtitle:SetJustifyH("LEFT")
     subtitle:SetTextColor(0.78, 0.84, 0.95)
     subtitle._wowxDisableFrameDrag = true
+    -- The grid and aspect controls occupy this row; the title and controls
+    -- already explain the editor without an overlapping subtitle.
+    subtitle:Hide()
 
     local aspectButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     aspectButton:SetWidth(116)
@@ -2937,14 +2958,7 @@ function Bar:GetPhysicalKeyForButton(index)
         return GPX:GetSetupActionKey(setup, index) or defaultKeyHints[index]
     end
 
-    if not setup then
-        return defaultKeyHints[index]
-    end
-
-    if index == 1 then
-        return setup.jumpKey or defaultKeyHints[index]
-    end
-    return GPX:GetSetupActionKey(setup, index) or defaultKeyHints[index]
+    return GPX:GetKeyboardActionKey(index) or defaultKeyHints[index]
 end
 
 function Bar:GetControllerVisualForSlot(index)
@@ -3649,10 +3663,19 @@ function Bar:CreateFrame()
         icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         layoutIconPriorityWrapper(button, icon, 48, 6)
 
-        local glyph = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+        -- Keep key labels above the cooldown child frame on occupied slots.
+        local keyOverlay = CreateFrame("Frame", nil, button)
+        keyOverlay:SetAllPoints(button)
+        keyOverlay:EnableMouse(false)
+
+        local glyph = keyOverlay:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
         glyph:SetPoint("TOPLEFT", button, "TOPLEFT", 8, -8)
         glyph:SetJustifyH("LEFT")
         glyph:SetTextColor(0.96, 0.98, 1.0)
+
+        local keyCap = keyOverlay:CreateTexture(nil, "ARTWORK")
+        keyCap:SetTexture(KEYCAP_SQUARE)
+        keyCap:Hide()
 
         local name = button:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
         name:SetPoint("TOPLEFT", icon, "BOTTOMLEFT", -4, -8)
@@ -3680,6 +3703,8 @@ function Bar:CreateFrame()
 
         local cooldown = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
         cooldown:SetAllPoints(icon)
+        button.slotBorder.rounded:SetFrameLevel(cooldown:GetFrameLevel() + 1)
+        keyOverlay:SetFrameLevel(cooldown:GetFrameLevel() + 1)
 
         local controllerIcon = button:CreateTexture(nil, "OVERLAY")
         controllerIcon:SetWidth(20)
@@ -3704,6 +3729,7 @@ function Bar:CreateFrame()
 
         button.icon = icon
         button.glyph = glyph
+        button.keyCap = keyCap
         button.name = name
         button.keyText = keyText
         button.countText = countText
@@ -3874,7 +3900,7 @@ function Bar:UpdateButtonVisualState(button)
     local display = button.display
     local alpha = button._wowxBaseAlpha or layoutDefaults.main.alpha
     local borderR, borderG, borderB, borderA = 0.14, 0.18, 0.24, 0.85
-    local slotR, slotG, slotB, slotA = 0.62, 0.72, 0.84, 0.9
+    local slotR, slotG, slotB, slotA = 0.22, 0.66, 0.98, 0.95
     if self:IsEditChromeActive() then
         borderR, borderG, borderB, borderA = 0.96, 0.8, 0.22, 0.9
         slotR, slotG, slotB, slotA = 0.96, 0.8, 0.22, 0.95
@@ -3941,7 +3967,9 @@ function Bar:UpdateButtonVisualState(button)
         elseif not usable then
             red, green, blue = 0.45, 0.45, 0.45
             finalAlpha = math.max(0.45, alpha * 0.82)
-            slotR, slotG, slotB, slotA = 0.45, 0.45, 0.45, 0.85
+        end
+        if self:IsEditChromeActive() then
+            slotR, slotG, slotB, slotA = 0.96, 0.8, 0.22, 0.95
         end
 
         button.icon:SetVertexColor(red, green, blue)
@@ -4012,7 +4040,7 @@ function Bar:UpdateButtonVisualState(button)
         if button.slotBorder then
             button.slotBorder:Show()
             if button._wowxSlotSetStrokeColor then
-                button._wowxSlotSetStrokeColor(button.slotBorder, 0.62, 0.7, 0.82, 0.82)
+                button._wowxSlotSetStrokeColor(button.slotBorder, slotR, slotG, slotB, slotA)
             end
         end
         if button.slotTint then
@@ -4149,10 +4177,20 @@ function Bar:UpdateButton(index, state)
                 end
             end
             button.glyph:ClearAllPoints()
-            if hasAction then
-                button.glyph:SetPoint("TOPLEFT", button.icon, "TOPLEFT", 3, -3)
+            local anchorTarget = hasAction and button.icon or button.slotPanel
+            if not GPX:IsControllerEnabled() and keyLabel ~= "" then
+                local capHeight = 22
+                local capWidth = math.max(capHeight, math.ceil((button.glyph:GetStringWidth() or 0) + 12))
+                button.keyCap:SetTexture(capWidth > 26 and KEYCAP_WIDE or KEYCAP_SQUARE)
+                button.keyCap:SetWidth(capWidth)
+                button.keyCap:SetHeight(capHeight)
+                button.keyCap:ClearAllPoints()
+                button.keyCap:SetPoint("TOPLEFT", anchorTarget, "TOPLEFT", 2, -2)
+                button.keyCap:Show()
+                button.glyph:SetPoint("CENTER", button.keyCap, "CENTER", 0, 1)
             else
-                button.glyph:SetPoint("TOPLEFT", button.slotPanel, "TOPLEFT", 4, -4)
+                button.keyCap:Hide()
+                button.glyph:SetPoint("TOPLEFT", anchorTarget, "TOPLEFT", hasAction and 3 or 4, hasAction and -3 or -4)
             end
             button.name:ClearAllPoints()
             button.name:SetPoint("TOPLEFT", button.slotPanel, "BOTTOMLEFT", 0, -8)
@@ -4226,6 +4264,7 @@ end
 function Bar:UpdateAll()
     self:CreateFrame()
     self:CreateProgressFrame()
+    if GPX.UnitFrames and GPX.UnitFrames.UpdateChrome then GPX.UnitFrames:UpdateChrome() end
     local inCombat = InCombatLockdown()
     self:UpdateBlizzardBars()
     self:UpdateBindingProxyButtons()

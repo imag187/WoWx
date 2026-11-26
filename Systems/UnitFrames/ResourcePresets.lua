@@ -217,3 +217,38 @@ function Presets:BuildDefinition(presetId, overrides)
     end
     return definition
 end
+
+-- Historical CoA observations from the WoWX/XPerl work; verify against the current server.
+-- These are suggestions, never overwrite a player's existing resource definitions.
+local classResources = {
+    TEMPLAR = {{id="templar_oath_chain", label="Oath Chain", displayType="pips", maxValue=1, auraID=704576, filter="HELPFUL", showCountdown=true, modifierAuraID=804904, modifierPerStack=5, color={r=.95,g=.76,b=.24}}},
+    FLESHWARDEN = {{id="fleshwarden_demonfire", label="Demonfire", displayType="pips", maxValue=6, auraID=500906, filter="HELPFUL", useCount=true, color={r=1,g=.42,b=.08}}},
+    DEMONHUNTER = {{id="demonhunter_felfury", label="Felfury", displayType="pips", maxValue=6, auraID=800058, filter="HELPFUL", useCount=true, color={r=.34,g=.92,b=.46}}},
+    REAPER = {{id="reaper_souls", label="Souls", displayType="fragments", maxValue=3, auraID=500363, fragmentSpellID=805077, fragmentDivideBy=3, infusionSpellID=803031, filter="HELPFUL", useCount=true, color={r=.3,g=.8,b=1}}},
+    PYROMANCER = {{id="pyromancer_embers", label="Embers", displayType="pips", maxValue=5, auraID=807533, filter="HARMFUL_OR_HELPFUL", useCount=true, color={r=1,g=.46,b=.12}}, {id="pyromancer_heat", label="Heat", displayType="bar", maxValue=100, auraID=807389, secondaryAuraID=807309, filter="HARMFUL_OR_HELPFUL", useCount=true, color={r=1,g=.34,b=.08}}},
+    NECROMANCER = {{id="necromancer_lifeforce", label="Life Force", displayType="bar", maxValue=100, auraID=525004, filter="HARMFUL", useCount=true, color={r=.32,g=.82,b=.36}}},
+    SUNCLERIC = {{id="suncleric_solar", label="Solar Power", displayType="bar", maxValue=20, auraID=500149, filter="HELPFUL", useCount=true, color={r=.98,g=.86,b=.24}}},
+    CULTIST = {{id="cultist_insanity", label="Insanity", displayType="bar", maxValue=100, auraID=500706, filter="HARMFUL", useCount=true, color={r=.72,g=.34,b=.92}}},
+    STORMBRINGER = {{id="stormbringer_static", label="Static", displayType="bar", maxValue=100, auraID=803102, filter="HARMFUL", useCount=true, color={r=.5,g=.78,b=1}}},
+    RANGER = {{id="ranger_advantage", label="Advantage", displayType="pips", maxValue=5, auraID=804329, filter="HARMFUL_OR_HELPFUL", useCount=true, color={r=.22,g=.68,b=.32}}},
+}
+function Presets:GetClassSuggestions(classToken)
+    local results = deepCopy(classResources[tostring(classToken or ""):upper()] or {})
+    for _, definition in ipairs(results) do
+        definition.enabled = true
+        definition.unit = "player"
+        definition.sourceType = "aura"
+    end
+    return results
+end
+
+function Presets:UpgradeKnownResources(profile)
+    if not profile or profile.classToken ~= "TEMPLAR" then return end
+    for _, row in ipairs(profile.resources or {}) do
+        if row.id == "templar_oath_chain" and row.auraID == 704576 and row.showCountdown == nil then
+            row.showCountdown = true
+            row.modifierAuraID = row.modifierAuraID or 804904
+            row.modifierPerStack = row.modifierPerStack or 5
+        end
+    end
+end

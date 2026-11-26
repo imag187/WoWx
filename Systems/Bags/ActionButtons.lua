@@ -151,6 +151,10 @@ local function setStrokeColor(stroke, r, g, b, a)
     if not stroke then
         return
     end
+    if stroke.rounded then
+        stroke.rounded:SetBackdropBorderColor(r, g, b, a)
+        a = 0
+    end
     stroke.top:SetVertexColor(r, g, b, a)
     stroke.bottom:SetVertexColor(r, g, b, a)
     stroke.left:SetVertexColor(r, g, b, a)
@@ -677,6 +681,13 @@ function Buttons:CreateFrame()
     if button.SetDisabledTexture then button:SetDisabledTexture(nil) end
 
     ensureSlotChrome(button, BLUE_BORDER)
+    for _, stroke in ipairs({button._borderShadow, button._border, button._borderTint}) do
+        stroke.rounded = CreateFrame("Frame", nil, button)
+        stroke.rounded:SetAllPoints(button)
+        stroke.rounded:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border", edgeSize=8})
+        stroke.rounded:EnableMouse(false)
+        setStrokeColor(stroke, 0.22, 0.66, 0.98, stroke == button._border and 0.95 or 0)
+    end
     if button._slotBg then
         button._slotBg:SetVertexColor(0.06, 0.08, 0.12, 0.14)
     end
@@ -703,6 +714,13 @@ function Buttons:CreateFrame()
     if mouseLookButton.SetDisabledTexture then mouseLookButton:SetDisabledTexture(nil) end
 
     ensureSlotChrome(mouseLookButton, BLUE_BORDER)
+    for _, stroke in ipairs({mouseLookButton._borderShadow, mouseLookButton._border, mouseLookButton._borderTint}) do
+        stroke.rounded = CreateFrame("Frame", nil, mouseLookButton)
+        stroke.rounded:SetAllPoints(mouseLookButton)
+        stroke.rounded:SetBackdrop({edgeFile="Interface\\Tooltips\\UI-Tooltip-Border", edgeSize=8})
+        stroke.rounded:EnableMouse(false)
+        setStrokeColor(stroke, 0.22, 0.66, 0.98, stroke == mouseLookButton._border and 0.95 or 0)
+    end
     if mouseLookButton._slotBg then
         mouseLookButton._slotBg:SetVertexColor(0.06, 0.08, 0.12, 0.14)
     end

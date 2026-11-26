@@ -1,4 +1,4 @@
-﻿if not GamePadX then return end
+if not GamePadX then return end
 
 local GPX = GamePadX
 local UI = {}
@@ -32,6 +32,17 @@ local function createBackdrop(frame, borderR, borderG, borderB, borderA)
     })
     frame:SetBackdropColor(0.04, 0.05, 0.08, 0.96)
     frame:SetBackdropBorderColor(borderR or 0.22, borderG or 0.66, borderB or 0.98, borderA or 0.85)
+end
+
+local function addHelp(control, title, description)
+    control:SetScript("OnEnter", function(self)
+        if not GameTooltip then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(title, 1, 0.82, 0)
+        GameTooltip:AddLine(description, 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    control:SetScript("OnLeave", function() if GameTooltip then GameTooltip:Hide() end end)
 end
 
 local function normalizeKey(key)
@@ -123,7 +134,7 @@ local systemSpecs = {
     { id = "bags", label = "Bags System", hint = "WoWX bag action button and bag window." },
     { id = "spellgrid", label = "Spell Grid", hint = "Gridbook and spell-ring assignment surfaces." },
     { id = "cues", label = "Combat Cues", hint = "Dispel prompts and unit frame cue overlays." },
-    { id = "unitframes", label = "Unit Frames", hint = "WoWX-owned unit frame system foundation." },
+
 }
 
 function UI:GetSystemSpecs()
@@ -155,7 +166,6 @@ function UI:ScheduleBindingRefresh(delaySeconds)
         return
     end
 
-    GPX.db.enabled = true
     self.pendingBindingRefreshAt = GetTime() + (delaySeconds or 0.35)
 
     if self.bindingRefreshTicker then
@@ -177,8 +187,10 @@ function UI:ScheduleBindingRefresh(delaySeconds)
         UI.pendingBindingRefreshAt = nil
         frame:SetScript("OnUpdate", nil)
         UI.bindingRefreshTicker = nil
-        GPX:ClearBindings()
-        GPX:ApplyBindings(true)
+        if GPX.db and GPX.db.enabled then
+            GPX:ClearBindings(true)
+            GPX:ApplyBindings(true)
+        end
         if UI.frame and UI.frame:IsShown() then
             UI:Refresh()
         end
@@ -191,9 +203,13 @@ function UI:CreateFrame()
     end
 
     local frame = CreateFrame("Frame", "WoWXSettingsFrame", UIParent)
-    frame:SetWidth(780)
-    frame:SetHeight(800)
-    frame:SetPoint("CENTER", UIParent, "CENTER", 0, 20)
+    frame:SetWidth(930)
+    frame:SetHeight(720)
+    local screenWidth, screenHeight = UIParent:GetWidth(), UIParent:GetHeight()
+    if screenWidth and screenHeight and screenWidth > 0 and screenHeight > 0 then
+        frame:SetScale(math.min(1, screenWidth / 950, screenHeight / 760))
+    end
+    frame:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
     frame:SetFrameStrata("DIALOG")
     frame:SetToplevel(true)
     frame:SetClampedToScreen(true)
@@ -205,7 +221,7 @@ function UI:CreateFrame()
     frame:SetScript("OnHide", function()
         UI.captureField = nil
         if UI.frame and UI.frame.keyCapture then
-            UI.frame.keyCapture:ClearFocus()
+            UI.frame.keyCapture:EnableKeyboard(false)
         end
         if GPX.UIMode and GPX.UIMode.activeContext == "settings" then
             GPX.UIMode:Exit()
@@ -224,16 +240,16 @@ function UI:CreateFrame()
 
     local subtitle = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     subtitle:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
-    subtitle:SetWidth(480)
+    subtitle:SetWidth(600)
     subtitle:SetJustifyH("LEFT")
-    subtitle:SetText("General tab is for bar/actions. Keybinds tab is for key mapping and optional controller setup.")
+    subtitle:SetText("Configure your bar, keyboard mappings, controller labels and class resources.")
 
     local setTab
 
     local tabProfiles = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     tabProfiles:SetWidth(92)
     tabProfiles:SetHeight(22)
-    tabProfiles:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -424, -14)
+    tabProfiles:SetPoint("TOPLEFT", frame, "TOPLEFT", 20, -116)
     tabProfiles:SetText("Profiles")
     tabProfiles:SetScript("OnClick", function()
         if setTab then
@@ -244,7 +260,7 @@ function UI:CreateFrame()
     local tabGeneral = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     tabGeneral:SetWidth(92)
     tabGeneral:SetHeight(22)
-    tabGeneral:SetPoint("LEFT", tabProfiles, "RIGHT", 8, 0)
+    tabGeneral:SetPoint("TOPLEFT", frame, "TOPLEFT", 20, -80)
     tabGeneral:SetText("General")
     tabGeneral:SetScript("OnClick", function()
         if setTab then
@@ -255,7 +271,7 @@ function UI:CreateFrame()
     local tabClasses = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     tabClasses:SetWidth(92)
     tabClasses:SetHeight(22)
-    tabClasses:SetPoint("LEFT", tabGeneral, "RIGHT", 8, 0)
+    tabClasses:SetPoint("TOPLEFT", frame, "TOPLEFT", 20, -152)
     tabClasses:SetText("Classes")
     tabClasses:SetScript("OnClick", function()
         if setTab then
@@ -266,7 +282,7 @@ function UI:CreateFrame()
     local tabController = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
     tabController:SetWidth(92)
     tabController:SetHeight(22)
-    tabController:SetPoint("LEFT", tabClasses, "RIGHT", 8, 0)
+    tabController:SetPoint("TOPLEFT", frame, "TOPLEFT", 20, -188)
     tabController:SetText("Keybinds")
     tabController:SetScript("OnClick", function()
         if setTab then
@@ -279,11 +295,43 @@ function UI:CreateFrame()
     frame.tabClasses = tabClasses
     frame.tabController = tabController
     frame.navOrder = {}
+    local tabUnits = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+    tabUnits:SetWidth(92); tabUnits:SetHeight(22)
+    tabUnits:SetPoint("TOPLEFT", frame, "TOPLEFT", 20, -224)
+    tabUnits:SetText("Unit Frames")
+    tabUnits:SetScript("OnClick", function() if setTab then setTab("units") end end)
+    frame.tabUnits = tabUnits
+    local unitPanel = CreateFrame("Frame", nil, frame)
+    unitPanel:SetWidth(510); unitPanel:SetHeight(250)
+    unitPanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 150, -76)
+    createBackdrop(unitPanel, 0.18, 0.3, 0.5, 0.8)
+    unitPanel:SetBackdropColor(0.06, 0.08, 0.12, 0.92)
+    local unitTitle = unitPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    unitTitle:SetPoint("TOPLEFT", unitPanel, "TOPLEFT", 14, -14)
+    unitTitle:SetText("Unit Frames")
+    local unitHint = unitPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    unitHint:SetPoint("TOPLEFT", unitPanel, "TOPLEFT", 14, -39)
+    unitHint:SetWidth(465); unitHint:SetJustifyH("LEFT")
+    unitHint:SetText("Choose which WoWX frames to show. Turn on Layout Edit to drag them; changes to these options require leaving combat.")
+    frame.unitButtons = {}
+    for index, spec in ipairs({{key="target",label="Target"},{key="targettarget",label="Target of Target"},{key="focus",label="Focus"}}) do
+        local button = CreateFrame("Button", nil, unitPanel, "UIPanelButtonTemplate")
+        button:SetWidth(180); button:SetHeight(26)
+        button:SetPoint("TOPLEFT", unitPanel, "TOPLEFT", 14, -82 - (index-1)*38)
+        button.unitKey, button.unitLabel = spec.key, spec.label
+        button:SetScript("OnClick", function(selfButton)
+            local units=GPX.UnitFrames
+            if units and units.SetOtherFrameEnabled then units:SetOtherFrameEnabled(selfButton.unitKey, not units:IsOtherFrameEnabled(selfButton.unitKey)) end
+            UI:Refresh()
+        end)
+        frame.unitButtons[spec.key]=button
+        frame.navOrder[#frame.navOrder+1]=button
+    end
 
     local systemsPanel = CreateFrame("Frame", nil, frame)
     systemsPanel:SetWidth(214)
     systemsPanel:SetHeight(540)
-    systemsPanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 542, -76)
+    systemsPanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 692, -76)
     createBackdrop(systemsPanel, 0.18, 0.3, 0.5, 0.8)
     systemsPanel:SetBackdropColor(0.06, 0.08, 0.12, 0.92)
 
@@ -340,8 +388,8 @@ function UI:CreateFrame()
 
     local statusPanel = CreateFrame("Frame", nil, frame)
     statusPanel:SetWidth(510)
-    statusPanel:SetHeight(192)
-    statusPanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 24, -76)
+    statusPanel:SetHeight(226)
+    statusPanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 150, -76)
     createBackdrop(statusPanel, 0.18, 0.3, 0.5, 0.8)
     statusPanel:SetBackdropColor(0.07, 0.09, 0.14, 0.92)
 
@@ -356,7 +404,7 @@ function UI:CreateFrame()
 
     local actionPanel = CreateFrame("Frame", nil, frame)
     actionPanel:SetWidth(510)
-    actionPanel:SetHeight(256)
+    actionPanel:SetHeight(286)
     actionPanel:SetPoint("TOPLEFT", statusPanel, "BOTTOMLEFT", 0, -18)
     createBackdrop(actionPanel, 0.18, 0.3, 0.5, 0.8)
     actionPanel:SetBackdropColor(0.06, 0.08, 0.12, 0.92)
@@ -367,7 +415,7 @@ function UI:CreateFrame()
 
     local bindingPanel = CreateFrame("Frame", nil, frame)
     bindingPanel:SetWidth(510)
-    bindingPanel:SetHeight(92)
+    bindingPanel:SetHeight(180)
     bindingPanel:SetPoint("TOPLEFT", actionPanel, "BOTTOMLEFT", 0, -16)
     createBackdrop(bindingPanel, 0.18, 0.3, 0.5, 0.8)
     bindingPanel:SetBackdropColor(0.06, 0.08, 0.12, 0.92)
@@ -376,15 +424,23 @@ function UI:CreateFrame()
     bindingTitle:SetPoint("TOPLEFT", bindingPanel, "TOPLEFT", 14, -14)
     bindingTitle:SetText("Current Bindings")
 
-    local bindingText = bindingPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    bindingText:SetPoint("TOPLEFT", bindingTitle, "BOTTOMLEFT", 0, -8)
-    bindingText:SetWidth(480)
+    local bindingScroll = CreateFrame("ScrollFrame", "WoWXBindingSummaryScroll", bindingPanel, "UIPanelScrollFrameTemplate")
+    bindingScroll:SetPoint("TOPLEFT", bindingPanel, "TOPLEFT", 14, -38)
+    bindingScroll:SetWidth(456)
+    bindingScroll:SetHeight(130)
+    local bindingContent = CreateFrame("Frame", nil, bindingScroll)
+    bindingContent:SetWidth(445)
+    bindingContent:SetHeight(400)
+    bindingScroll:SetScrollChild(bindingContent)
+    local bindingText = bindingContent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    bindingText:SetPoint("TOPLEFT", bindingContent, "TOPLEFT", 0, 0)
+    bindingText:SetWidth(440)
     bindingText:SetJustifyH("LEFT")
 
     local utilityPanel = CreateFrame("Frame", nil, frame)
     utilityPanel:SetWidth(510)
     utilityPanel:SetHeight(108)
-    utilityPanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 24, -76)
+    utilityPanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 150, -76)
     createBackdrop(utilityPanel, 0.18, 0.3, 0.5, 0.8)
     utilityPanel:SetBackdropColor(0.06, 0.08, 0.12, 0.92)
 
@@ -394,13 +450,13 @@ function UI:CreateFrame()
 
     local utilityHint = utilityPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     utilityHint:SetPoint("TOPLEFT", utilityTitle, "BOTTOMLEFT", 0, -6)
-    utilityHint:SetWidth(480)
+    utilityHint:SetWidth(320)
     utilityHint:SetJustifyH("LEFT")
     utilityHint:SetText("Controller tools are optional. Use them to verify AntiMicroX keys and choose label style shown on the WoWX bar.")
 
     local inputPanel = CreateFrame("Frame", nil, frame)
     inputPanel:SetWidth(510)
-    inputPanel:SetHeight(214)
+    inputPanel:SetHeight(232)
     inputPanel:SetPoint("TOPLEFT", utilityPanel, "BOTTOMLEFT", 0, -14)
     createBackdrop(inputPanel, 0.18, 0.3, 0.5, 0.8)
     inputPanel:SetBackdropColor(0.06, 0.08, 0.12, 0.92)
@@ -430,27 +486,53 @@ function UI:CreateFrame()
     profileHint:SetPoint("TOPLEFT", profileTitle, "BOTTOMLEFT", 0, -6)
     profileHint:SetWidth(480)
     profileHint:SetJustifyH("LEFT")
-    profileHint:SetText("Layout profiles save sizing/placement. Class profile selection is per character and can be managed below.")
+    profileHint:SetText("Layout profiles save sizing and placement. Class definitions are shared; each character chooses its own profile.")
 
     local profileNameLabel = profilePanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     profileNameLabel:SetPoint("TOPLEFT", profileHint, "BOTTOMLEFT", 0, -14)
     profileNameLabel:SetText("Profile Name")
 
-    local profileNameBox = CreateFrame("EditBox", nil, profilePanel, "InputBoxTemplate")
+    local profileNameBox = CreateFrame("EditBox", "WoWXSettings_profileNameBox", profilePanel, "InputBoxTemplate")
     profileNameBox:SetWidth(160)
     profileNameBox:SetHeight(20)
     profileNameBox:SetPoint("LEFT", profileNameLabel, "RIGHT", 10, 0)
     profileNameBox:SetAutoFocus(false)
     profileNameBox:SetTextColor(1.0, 0.92, 0.58)
+    profileNameBox:SetScript("OnTextChanged", function()
+        if UI.frame and UI.frame.profileButtons then UI:RefreshProfilePanel() end
+    end)
+    local layoutDropdown
+    if UIDropDownMenu_Initialize and UIDropDownMenu_CreateInfo then
+        layoutDropdown = CreateFrame("Frame", "WoWXLayoutProfileSelector", profilePanel, "UIDropDownMenuTemplate")
+        layoutDropdown:SetPoint("LEFT", profileNameBox, "RIGHT", -4, -2)
+        UIDropDownMenu_SetWidth(layoutDropdown, 145)
+        UIDropDownMenu_Initialize(layoutDropdown, function()
+            local bar = GPX.VisualBar
+            for _, name in ipairs(bar and bar:GetLayoutProfileNames() or {}) do
+                local info = UIDropDownMenu_CreateInfo()
+                info.text = name
+                info.checked = profileNameBox:GetText() == name
+                info.func = function()
+                    profileNameBox:SetText(name)
+                    UIDropDownMenu_SetText(layoutDropdown, name)
+                    UI:RefreshProfilePanel()
+                end
+                UIDropDownMenu_AddButton(info)
+            end
+        end)
+        UIDropDownMenu_SetText(layoutDropdown, "Choose saved")
+    end
 
     local currentProfileText = profilePanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     currentProfileText:SetPoint("TOPLEFT", profileNameLabel, "BOTTOMLEFT", 0, -14)
     currentProfileText:SetWidth(480)
+    currentProfileText:SetHeight(16)
     currentProfileText:SetJustifyH("LEFT")
 
     local profileClassText = profilePanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     profileClassText:SetPoint("TOPLEFT", currentProfileText, "BOTTOMLEFT", 0, -10)
     profileClassText:SetWidth(480)
+    profileClassText:SetHeight(16)
     profileClassText:SetJustifyH("LEFT")
 
     local profileClassPrev = CreateFrame("Button", nil, profilePanel, "UIPanelButtonTemplate")
@@ -486,6 +568,7 @@ function UI:CreateFrame()
 
     frame.profilePanel = profilePanel
     frame.profileNameBox = profileNameBox
+    frame.layoutDropdown = layoutDropdown
     frame.currentProfileText = currentProfileText
     frame.profileClassText = profileClassText
     frame.profileClassPrev = profileClassPrev
@@ -496,8 +579,8 @@ function UI:CreateFrame()
 
     local classesPanel = CreateFrame("Frame", nil, frame)
     classesPanel:SetWidth(510)
-    classesPanel:SetHeight(650)
-    classesPanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 24, -76)
+    classesPanel:SetHeight(1275)
+    classesPanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 150, -76)
     createBackdrop(classesPanel, 0.18, 0.3, 0.5, 0.8)
     classesPanel:SetBackdropColor(0.06, 0.08, 0.12, 0.92)
 
@@ -509,7 +592,7 @@ function UI:CreateFrame()
     classesHint:SetPoint("TOPLEFT", classesTitle, "BOTTOMLEFT", 0, -6)
     classesHint:SetWidth(480)
     classesHint:SetJustifyH("LEFT")
-    classesHint:SetText("Manage class profile naming, resources, reactive spells, and SpellDB sharing. CoA resource IDs are seeded from local XPerl definitions.")
+    classesHint:SetText("Select a class to edit its resources. My Class selects and applies your character's detected class.")
 
     local classesStateText = classesPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     classesStateText:SetPoint("TOPLEFT", classesHint, "BOTTOMLEFT", 0, -10)
@@ -520,7 +603,7 @@ function UI:CreateFrame()
     classNameLabel:SetPoint("TOPLEFT", classesStateText, "BOTTOMLEFT", 0, -14)
     classNameLabel:SetText("Display Name")
 
-    local classNameBox = CreateFrame("EditBox", nil, classesPanel, "InputBoxTemplate")
+    local classNameBox = CreateFrame("EditBox", "WoWXSettings_classNameBox", classesPanel, "InputBoxTemplate")
     classNameBox:SetWidth(172)
     classNameBox:SetHeight(20)
     classNameBox:SetPoint("LEFT", classNameLabel, "RIGHT", 10, 0)
@@ -550,13 +633,32 @@ function UI:CreateFrame()
     classProfileLabel:SetWidth(320)
     classProfileLabel:SetJustifyH("LEFT")
 
+    local classDropdown
+    if UIDropDownMenu_Initialize and UIDropDownMenu_CreateInfo then
+        classDropdown = CreateFrame("Frame", "WoWXClassProfileSelector", classesPanel, "UIDropDownMenuTemplate")
+        -- The 3.3.5 dropdown template extends left of its frame anchor.
+        classDropdown:SetPoint("LEFT", classNextProfile, "RIGHT", 28, -2)
+        UIDropDownMenu_SetWidth(classDropdown, 175)
+        UIDropDownMenu_Initialize(classDropdown, function()
+            for _, id in ipairs(UI:GetClassProfileOrder()) do
+                local profile = (GPX:GetClassProfiles() or {})[id]
+                local info = UIDropDownMenu_CreateInfo()
+                info.text = tostring(profile and profile.displayName or id) .. " (" .. id .. ")"
+                info.checked = UI:GetSelectedClassProfileId() == id
+                info.func = function() UI:SelectClassProfile(id); UI:RefreshProfilePanel() end
+                UIDropDownMenu_AddButton(info)
+            end
+        end)
+        classProfileLabel:Hide()
+    end
+
     local classUsePlayerButton = CreateFrame("Button", nil, classesPanel, "UIPanelButtonTemplate")
     classUsePlayerButton:SetWidth(96)
     classUsePlayerButton:SetHeight(22)
     classUsePlayerButton:SetPoint("TOPLEFT", classPrevProfile, "BOTTOMLEFT", 0, -8)
-    classUsePlayerButton:SetText("Use Player")
+    classUsePlayerButton:SetText("My Class")
 
-    local classNewTokenBox = CreateFrame("EditBox", nil, classesPanel, "InputBoxTemplate")
+    local classNewTokenBox = CreateFrame("EditBox", "WoWXSettings_classNewTokenBox", classesPanel, "InputBoxTemplate")
     classNewTokenBox:SetWidth(120)
     classNewTokenBox:SetHeight(20)
     classNewTokenBox:SetPoint("LEFT", classUsePlayerButton, "RIGHT", 8, 0)
@@ -620,37 +722,37 @@ function UI:CreateFrame()
     resourceNextButton:SetPoint("LEFT", resourcePrevButton, "RIGHT", 2, 0)
     resourceNextButton:SetText(">")
 
-    local resourceIdBox = CreateFrame("EditBox", nil, resourceEditorBorder, "InputBoxTemplate")
+    local resourceIdBox = CreateFrame("EditBox", "WoWXSettings_resourceIdBox", resourceEditorBorder, "InputBoxTemplate")
     resourceIdBox:SetWidth(108)
     resourceIdBox:SetHeight(18)
     resourceIdBox:SetPoint("TOPLEFT", resourceIcon, "BOTTOMLEFT", 0, -6)
     resourceIdBox:SetAutoFocus(false)
 
-    local resourceAuraBox = CreateFrame("EditBox", nil, resourceEditorBorder, "InputBoxTemplate")
+    local resourceAuraBox = CreateFrame("EditBox", "WoWXSettings_resourceAuraBox", resourceEditorBorder, "InputBoxTemplate")
     resourceAuraBox:SetWidth(58)
     resourceAuraBox:SetHeight(18)
     resourceAuraBox:SetPoint("LEFT", resourceIdBox, "RIGHT", 6, 0)
     resourceAuraBox:SetAutoFocus(false)
 
-    local resourceMaxBox = CreateFrame("EditBox", nil, resourceEditorBorder, "InputBoxTemplate")
+    local resourceMaxBox = CreateFrame("EditBox", "WoWXSettings_resourceMaxBox", resourceEditorBorder, "InputBoxTemplate")
     resourceMaxBox:SetWidth(38)
     resourceMaxBox:SetHeight(18)
     resourceMaxBox:SetPoint("LEFT", resourceAuraBox, "RIGHT", 6, 0)
     resourceMaxBox:SetAutoFocus(false)
 
-    local resourceFragmentBox = CreateFrame("EditBox", nil, resourceEditorBorder, "InputBoxTemplate")
+    local resourceFragmentBox = CreateFrame("EditBox", "WoWXSettings_resourceFragmentBox", resourceEditorBorder, "InputBoxTemplate")
     resourceFragmentBox:SetWidth(58)
     resourceFragmentBox:SetHeight(18)
     resourceFragmentBox:SetPoint("TOPLEFT", resourceIdBox, "BOTTOMLEFT", 0, -6)
     resourceFragmentBox:SetAutoFocus(false)
 
-    local resourceInfusionBox = CreateFrame("EditBox", nil, resourceEditorBorder, "InputBoxTemplate")
+    local resourceInfusionBox = CreateFrame("EditBox", "WoWXSettings_resourceInfusionBox", resourceEditorBorder, "InputBoxTemplate")
     resourceInfusionBox:SetWidth(58)
     resourceInfusionBox:SetHeight(18)
     resourceInfusionBox:SetPoint("LEFT", resourceFragmentBox, "RIGHT", 6, 0)
     resourceInfusionBox:SetAutoFocus(false)
 
-    local resourceDivideBox = CreateFrame("EditBox", nil, resourceEditorBorder, "InputBoxTemplate")
+    local resourceDivideBox = CreateFrame("EditBox", "WoWXSettings_resourceDivideBox", resourceEditorBorder, "InputBoxTemplate")
     resourceDivideBox:SetWidth(38)
     resourceDivideBox:SetHeight(18)
     resourceDivideBox:SetPoint("LEFT", resourceInfusionBox, "RIGHT", 6, 0)
@@ -719,13 +821,13 @@ function UI:CreateFrame()
     removeResourceButton:SetWidth(110)
     removeResourceButton:SetHeight(22)
     removeResourceButton:SetPoint("LEFT", addRunicButton, "RIGHT", 6, 0)
-    removeResourceButton:SetText("Remove Last")
+    removeResourceButton:SetText("Remove Selected")
 
     local reactivesHeader = classesPanel:CreateFontString(nil, "OVERLAY", "GameFontNormal")
     reactivesHeader:SetPoint("TOPLEFT", resourcePreviewText, "BOTTOMLEFT", 0, -16)
     reactivesHeader:SetText("Reactive Spells")
 
-    local reactiveInput = CreateFrame("EditBox", nil, classesPanel, "InputBoxTemplate")
+    local reactiveInput = CreateFrame("EditBox", "WoWXSettings_reactiveInput", classesPanel, "InputBoxTemplate")
     reactiveInput:SetWidth(124)
     reactiveInput:SetHeight(20)
     reactiveInput:SetPoint("TOPLEFT", reactivesHeader, "BOTTOMLEFT", 0, -8)
@@ -872,6 +974,7 @@ function UI:CreateFrame()
     frame.classPrevProfile = classPrevProfile
     frame.classNextProfile = classNextProfile
     frame.classProfileLabel = classProfileLabel
+    frame.classDropdown = classDropdown
     frame.classUsePlayerButton = classUsePlayerButton
     frame.classNewTokenBox = classNewTokenBox
     frame.classAddButton = classAddButton
@@ -894,7 +997,25 @@ function UI:CreateFrame()
         saveButton = resourceSaveButton,
         previewText = resourcePreviewText,
     }
+    local addCustomButton = CreateFrame("Button", nil, classesPanel, "UIPanelButtonTemplate")
+    addCustomButton:SetWidth(120)
+    addCustomButton:SetHeight(22)
+    addCustomButton:SetText("+ Custom Aura")
+    addCustomButton:SetScript("OnClick", function()
+        local id = UI:GetSelectedClassProfileId()
+        local profile = UI:GetSelectedClassProfile()
+        if not id or not profile then return end
+        local index = #(profile.resources or {}) + 1
+        if GPX:AddClassProfileResource(id, { id = string.lower(id) .. "_resource_" .. index,
+            label = "Custom Resource " .. index, sourceType = "aura", displayType = "pips",
+            unit = "player", filter = "HELPFUL", maxValue = 5, useCount = true }) then
+            UI.selectedResourceIndex = index
+            UI:RefreshClassesPanel()
+        end
+    end)
+
     frame.resourceButtons = {
+        addCustom = addCustomButton,
         addMana = addManaButton,
         addRage = addRageButton,
         addEnergy = addEnergyButton,
@@ -924,12 +1045,230 @@ function UI:CreateFrame()
         frame.profileButtons[spec.key] = button
     end
 
-    local tabHeights = {
-        general = 684,
-        controller = 620,
-        profiles = 520,
-        classes = 780,
+    -- The class tool is taller than the viewport; scrolling keeps every control reachable.
+    local classesScroll = CreateFrame("ScrollFrame", "WoWXClassesScroll", frame, "UIPanelScrollFrameTemplate")
+    classesScroll:SetPoint("TOPLEFT", frame, "TOPLEFT", 150, -76)
+    classesScroll:SetWidth(510)
+    classesScroll:SetHeight(600)
+    classesScroll:EnableMouseWheel(true)
+    classesScroll:SetScript("OnMouseWheel", function(scroll, delta)
+        local offset = scroll:GetVerticalScroll() or 0
+        local maximum = scroll:GetVerticalScrollRange() or 0
+        scroll:SetVerticalScroll(math.max(0, math.min(maximum, offset - delta * 48)))
+    end)
+    classesPanel:ClearAllPoints()
+    classesScroll:SetScrollChild(classesPanel)
+    frame.classesScroll = classesScroll
+
+    local function place(object, parent, x, y)
+        object:ClearAllPoints()
+        object:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    end
+    place(classesTitle, classesPanel, 14, -14)
+    place(classesHint, classesPanel, 14, -38)
+    place(classesStateText, classesPanel, 14, -75)
+    place(classNameLabel, classesPanel, 14, -145)
+    place(classPrevProfile, classesPanel, 14, -178)
+    place(classUsePlayerButton, classesPanel, 14, -212)
+    place(resourcesHeader, classesPanel, 14, -252)
+    place(resourcesText, classesPanel, 14, -276)
+    resourcesText:SetWidth(470)
+    place(addManaButton, classesPanel, 14, -323)
+    place(addCustomButton, classesPanel, 14, -355)
+    place(resourceEditorBorder, classesPanel, 14, -391)
+    resourceEditorBorder:SetWidth(470)
+    resourceEditorBorder:SetHeight(270)
+    place(resourceEditorTitle, resourceEditorBorder, 10, -10)
+    place(resourceIcon, resourceEditorBorder, 10, -35)
+    resourcePickText:SetWidth(76)
+    place(resourcePickText, resourceEditorBorder, 36, -39)
+    place(resourcePrevButton, resourceEditorBorder, 120, -35)
+    place(resourceNextButton, resourceEditorBorder, 152, -35)
+    resourceSaveButton:ClearAllPoints()
+    resourceSaveButton:SetPoint("TOPRIGHT", resourceEditorBorder, "TOPRIGHT", -10, -10)
+    local colors = {
+        {name="Gold", r=.95, g=.76, b=.24}, {name="Blue", r=.3, g=.65, b=1},
+        {name="Green", r=.3, g=.85, b=.4}, {name="Red", r=.9, g=.22, b=.18},
+        {name="Orange", r=1, g=.48, b=.12}, {name="Purple", r=.68, g=.35, b=.9},
+        {name="White", r=.95, g=.95, b=.95},
     }
+    local colorButton = CreateFrame("Button", nil, resourceEditorBorder, "UIPanelButtonTemplate")
+    colorButton:SetWidth(135); colorButton:SetHeight(20)
+    place(colorButton, resourceEditorBorder, 195, -35)
+    colorButton:SetScript("OnClick", function(selfButton)
+        selfButton.colorIndex = (selfButton.colorIndex or 0) % #colors + 1
+        local choice = colors[selfButton.colorIndex]
+        selfButton.color = {r=choice.r,g=choice.g,b=choice.b}
+        selfButton:SetText("Color: " .. choice.name)
+    end)
+    function colorButton:LoadColor(color)
+        self.colorIndex = 0
+        self.color = color and {r=color.r,g=color.g,b=color.b} or nil
+        for index, choice in ipairs(colors) do
+            if color and math.abs((tonumber(color.r) or 0)-choice.r)<.001
+                and math.abs((tonumber(color.g) or 0)-choice.g)<.001
+                and math.abs((tonumber(color.b) or 0)-choice.b)<.001 then
+                self.colorIndex = index; break
+            end
+        end
+        self:SetText(self.colorIndex > 0 and ("Color: " .. colors[self.colorIndex].name) or (color and "Color: Custom" or "Color: Default"))
+    end
+    frame.resourceInspector.colorButton = colorButton
+    frame.navOrder[#frame.navOrder + 1] = colorButton
+    local function fieldLabel(label, box, x, y, width)
+        local text = resourceEditorBorder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        text:SetPoint("TOPLEFT", resourceEditorBorder, "TOPLEFT", x, y)
+        text:SetText(label)
+        place(box, resourceEditorBorder, x + 4, y - 17)
+        box:SetWidth(width)
+    end
+    fieldLabel("Resource ID", resourceIdBox, 12, -62, 130)
+    fieldLabel("Aura ID", resourceAuraBox, 160, -62, 90)
+    fieldLabel("Maximum", resourceMaxBox, 270, -62, 64)
+    fieldLabel("Fragment spell", resourceFragmentBox, 12, -108, 100)
+    fieldLabel("Infusion spell", resourceInfusionBox, 130, -108, 100)
+    fieldLabel("Fragments / pip", resourceDivideBox, 248, -108, 72)
+    resourceUseCountCheck:SetWidth(22); resourceUseCountCheck:SetHeight(22)
+    resourcePipCheck:SetWidth(22); resourcePipCheck:SetHeight(22)
+    resourceFragmentsCheck:SetWidth(22); resourceFragmentsCheck:SetHeight(22)
+    if resourceUseCountCheck.text then resourceUseCountCheck.text:SetText("") end
+    if resourcePipCheck.text then resourcePipCheck.text:SetText("") end
+    if resourceFragmentsCheck.text then resourceFragmentsCheck.text:SetText("") end
+    place(resourceUseCountCheck, resourceEditorBorder, 345, -60)
+    place(resourcePipCheck, resourceEditorBorder, 345, -91)
+    place(resourceFragmentsCheck, resourceEditorBorder, 345, -122)
+    resourceEditorLegend:Hide()
+    local function checkLabel(check, value)
+        local label = resourceEditorBorder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        label:SetPoint("LEFT", check, "RIGHT", 1, 0)
+        label:SetText(value)
+    end
+    checkLabel(resourceUseCountCheck, "Stacks")
+    checkLabel(resourcePipCheck, "Pips")
+    checkLabel(resourceFragmentsCheck, "Fragments")
+    local resourceNameBox = CreateFrame("EditBox", "WoWXSettings_resourceNameBox", resourceEditorBorder, "InputBoxTemplate")
+    resourceNameBox:SetHeight(18); resourceNameBox:SetAutoFocus(false)
+    fieldLabel("Display name", resourceNameBox, 12, -154, 140)
+    local filterButton = CreateFrame("Button", nil, resourceEditorBorder, "UIPanelButtonTemplate")
+    filterButton:SetWidth(150); filterButton:SetHeight(22)
+    place(filterButton, resourceEditorBorder, 177, -169)
+    filterButton:SetScript("OnClick", function(selfButton)
+        local nextFilter = { HELPFUL = "HARMFUL", HARMFUL = "HARMFUL_OR_HELPFUL", HARMFUL_OR_HELPFUL = "HELPFUL" }
+        selfButton.filter = nextFilter[selfButton.filter or "HELPFUL"]
+        local names = { HELPFUL = "Helpful", HARMFUL = "Harmful", HARMFUL_OR_HELPFUL = "Both" }
+        selfButton:SetText("Aura: " .. (names[selfButton.filter] or "Helpful"))
+    end)
+    local secondaryAuraBox = CreateFrame("EditBox", "WoWXSettings_secondaryAuraBox", resourceEditorBorder, "InputBoxTemplate")
+    secondaryAuraBox:SetHeight(18); secondaryAuraBox:SetAutoFocus(false)
+    fieldLabel("Alt Aura ID", secondaryAuraBox, 345, -154, 90)
+    local modifierAuraBox = CreateFrame("EditBox", "WoWXSettings_modifierAuraBox", resourceEditorBorder, "InputBoxTemplate")
+    modifierAuraBox:SetHeight(18); modifierAuraBox:SetAutoFocus(false)
+    fieldLabel("Bonus Aura ID", modifierAuraBox, 12, -200, 130)
+    local modifierPercentBox = CreateFrame("EditBox", "WoWXSettings_modifierPercentBox", resourceEditorBorder, "InputBoxTemplate")
+    modifierPercentBox:SetHeight(18); modifierPercentBox:SetAutoFocus(false)
+    fieldLabel("Bonus / Stack (%)", modifierPercentBox, 160, -200, 100)
+    local countdownCheck = CreateFrame("CheckButton", nil, resourceEditorBorder, "UICheckButtonTemplate")
+    countdownCheck:SetWidth(22); countdownCheck:SetHeight(22)
+    place(countdownCheck, resourceEditorBorder, 290, -216)
+    checkLabel(countdownCheck, "Show Timer")
+    addHelp(resourceIdBox, "Resource ID", "A unique name for this resource within the selected class profile. It is not a spell ID.")
+    addHelp(resourceAuraBox, "Aura ID", "The spell ID of the buff or debuff that represents this resource. Use Record Auras and Inspect Auras to find it.")
+    addHelp(resourceMaxBox, "Maximum", "The resource's maximum value. For pips, this is the number of pips to show.")
+    addHelp(resourceFragmentBox, "Fragment spell", "Optional aura ID for partial pips, such as Reaper soul fragments.")
+    addHelp(resourceInfusionBox, "Infusion spell", "Optional aura ID that fills the resource while active.")
+    addHelp(resourceDivideBox, "Fragments per pip", "How many fragment stacks make one full pip.")
+    addHelp(resourceUseCountCheck, "Stacks", "Use the aura's stack count as the resource value. Leave off for an aura that is simply present or absent.")
+    addHelp(resourcePipCheck, "Pips", "Show the resource as pips. Clear both Pips and Fragments to show a bar.")
+    addHelp(resourceFragmentsCheck, "Fragments", "Show pips that can be partially filled by a fragment aura. This takes precedence over Pips.")
+    addHelp(resourceNameBox, "Display name", "The label shown on the player frame for this resource.")
+    addHelp(secondaryAuraBox, "Alt Aura ID", "Optional alternate aura ID for the same resource. WoWX uses the higher value of the two.")
+    addHelp(modifierAuraBox, "Bonus Aura ID", "Optional separate aura used to display a percentage bonus. This does not change the game mechanic.")
+    addHelp(modifierPercentBox, "Bonus per stack", "Percentage shown per stack of the bonus aura. Leave blank if the effect is unknown.")
+    addHelp(countdownCheck, "Show Timer", "Show remaining time when the selected aura reports an expiration time.")
+    addHelp(filterButton, "Aura filter", "Choose whether to inspect helpful buffs, harmful debuffs, or both on the player.")
+    frame.resourceInspector.nameBox = resourceNameBox
+    frame.resourceInspector.secondaryAuraBox = secondaryAuraBox
+    frame.resourceInspector.modifierAuraBox = modifierAuraBox
+    frame.resourceInspector.modifierPercentBox = modifierPercentBox
+    frame.resourceInspector.countdownCheck = countdownCheck
+    frame.resourceInspector.filterButton = filterButton
+    local refreshPreview = CreateFrame("Button", nil, classesPanel, "UIPanelButtonTemplate")
+    refreshPreview:SetWidth(125); refreshPreview:SetHeight(22)
+    refreshPreview:SetText("Refresh Preview")
+    place(refreshPreview, classesPanel, 350, -678)
+    refreshPreview:SetScript("OnClick", function() UI:RefreshClassesPanel() end)
+    addHelp(refreshPreview, "Refresh Preview", "Refresh the live preview using the saved resource. Save edits first to include them in the preview.")
+    frame.navOrder[#frame.navOrder + 1] = refreshPreview
+    frame.navOrder[#frame.navOrder + 1] = filterButton
+    local scanAuras = CreateFrame("Button", nil, classesPanel, "UIPanelButtonTemplate")
+    scanAuras:SetWidth(125); scanAuras:SetHeight(22)
+    scanAuras:SetText("Inspect Auras")
+    place(scanAuras, classesPanel, 350, -708)
+    scanAuras:SetScript("OnClick", function() UI:InspectPlayerAuras() end)
+    frame.navOrder[#frame.navOrder + 1] = scanAuras
+    local recordAuras = CreateFrame("Button", nil, classesPanel, "UIPanelButtonTemplate")
+    recordAuras:SetWidth(125); recordAuras:SetHeight(22)
+    recordAuras:SetText("Record Auras")
+    place(recordAuras, classesPanel, 350, -738)
+    recordAuras:SetScript("OnClick", function(button)
+        UI:ToggleAuraRecording()
+        button:SetText(UI.auraRecording and "Stop Recording" or "Record Auras")
+    end)
+    addHelp(recordAuras, "Record Auras", "Start recording player aura changes, then use the class ability. Stop recording and choose Inspect Auras to view the last 40 changes. The recording lasts only until reload.")
+    addHelp(scanAuras, "Inspect Auras", "Show the player's current auras and any recorded changes, including spell IDs and stack counts.")
+    frame.navOrder[#frame.navOrder + 1] = recordAuras
+    place(resourcePreviewText, classesPanel, 14, -679)
+    resourcePreviewText:SetWidth(320)
+    place(reactivesHeader, classesPanel, 14, -774)
+    local reactivePrev = CreateFrame("Button", nil, classesPanel, "UIPanelButtonTemplate")
+    reactivePrev:SetWidth(82); reactivePrev:SetHeight(22); reactivePrev:SetText("< Previous")
+    place(reactivePrev, classesPanel, 14, -943)
+    local reactiveNext = CreateFrame("Button", nil, classesPanel, "UIPanelButtonTemplate")
+    reactiveNext:SetWidth(82); reactiveNext:SetHeight(22); reactiveNext:SetText("Next >")
+    place(reactiveNext, classesPanel, 104, -943)
+    local reactivePage = classesPanel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    reactivePage:SetPoint("LEFT", reactiveNext, "RIGHT", 10, 0)
+    reactivePrev:SetScript("OnClick", function() UI.reactiveOffset = math.max(0, (UI.reactiveOffset or 0) - 4); UI:RefreshClassesPanel() end)
+    reactiveNext:SetScript("OnClick", function() UI.reactiveOffset = (UI.reactiveOffset or 0) + 4; UI:RefreshClassesPanel() end)
+    frame.reactivePrev, frame.reactiveNext, frame.reactivePage = reactivePrev, reactiveNext, reactivePage
+    frame.navOrder[#frame.navOrder + 1] = reactivePrev
+    frame.navOrder[#frame.navOrder + 1] = reactiveNext
+    place(spellDBHeader, classesPanel, 14, -984)
+    frame.resourceButtons.addCustom = addCustomButton
+    local suggestions = CreateFrame("Button", nil, classesPanel, "UIPanelButtonTemplate")
+    suggestions:SetWidth(145); suggestions:SetHeight(22); suggestions:SetText("Add Suggested")
+    place(suggestions, classesPanel, 145, -355)
+    suggestions:SetScript("OnClick", function() UI:AddSuggestedResources() end)
+    addHelp(suggestions, "Add Suggested", "Add known starting definitions for the selected class without replacing existing resources. Verify them on your server.")
+    frame.navOrder[#frame.navOrder + 1] = suggestions
+    local nativeChainButton = CreateFrame("Button", nil, classesPanel, "UIPanelButtonTemplate")
+    nativeChainButton:SetWidth(140); nativeChainButton:SetHeight(22)
+    place(nativeChainButton, classesPanel, 325, -355)
+    nativeChainButton:SetScript("OnClick", function()
+        local units = GPX.UnitFrames
+        if units and units.SetNativeOathChainEnabled then
+            units:SetNativeOathChainEnabled(not units:IsNativeOathChainEnabled())
+            UI:RefreshClassesPanel()
+        end
+    end)
+    addHelp(nativeChainButton, "Attach Chain", "On: attach the client's Oath Chain below the WoWX player frame. Off: hide the client chain and show WoWX's Oath display instead. Requires the WoWX player frame.")
+    frame.nativeChainButton = nativeChainButton
+    frame.navOrder[#frame.navOrder + 1] = nativeChainButton
+    classAddHint:Hide()
+    local applyClassButton = CreateFrame("Button", nil, classesPanel, "UIPanelButtonTemplate")
+    applyClassButton:SetWidth(130); applyClassButton:SetHeight(22)
+    applyClassButton:SetText("Apply Selected")
+    place(applyClassButton, classesPanel, 348, -212)
+    applyClassButton:SetScript("OnClick", function()
+        local id = UI:GetSelectedClassProfileId()
+        if id then
+            GPX:SetActiveClassProfileId(id)
+            GPX:Print("Class profile for this character: " .. id)
+            UI:RefreshClassesPanel()
+            UI:RefreshProfilePanel()
+        end
+    end)
+    frame.navOrder[#frame.navOrder + 1] = applyClassButton
 
     setTab = function(tab)
         frame.activeTab = tab
@@ -937,6 +1276,7 @@ function UI:CreateFrame()
         local showProfiles = tab == "profiles"
         local showClasses = tab == "classes"
         local showController = tab == "controller"
+        local showUnits = tab == "units"
 
         if showGeneral then
             bindingPanel:ClearAllPoints()
@@ -950,7 +1290,7 @@ function UI:CreateFrame()
             profilePanel:SetPoint("TOPLEFT", utilityPanel, "BOTTOMLEFT", 0, -14)
         elseif showProfiles then
             profilePanel:ClearAllPoints()
-            profilePanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 24, -76)
+            profilePanel:SetPoint("TOPLEFT", frame, "TOPLEFT", 150, -76)
             bindingPanel:ClearAllPoints()
             bindingPanel:SetPoint("TOPLEFT", actionPanel, "BOTTOMLEFT", 0, -16)
         elseif showClasses then
@@ -958,7 +1298,7 @@ function UI:CreateFrame()
             bindingPanel:SetPoint("TOPLEFT", actionPanel, "BOTTOMLEFT", 0, -16)
         end
 
-        frame:SetHeight(tabHeights[tab] or tabHeights.general)
+        frame:SetHeight(720)
         SetFrameShown(statusPanel, showGeneral)
         SetFrameShown(actionPanel, showGeneral)
         SetFrameShown(bindingPanel, showController)
@@ -966,9 +1306,14 @@ function UI:CreateFrame()
         SetFrameShown(inputPanel, showController)
         SetFrameShown(profilePanel, showProfiles)
         SetFrameShown(classesPanel, showClasses)
+        SetFrameShown(frame.classesScroll, showClasses)
+        SetFrameShown(unitPanel, showUnits)
         SetFrameShown(systemsPanel, true)
         if showClasses then
-            UI:SyncSelectedClassProfileToPlayer(true)
+            local detected = UI:EnsureDetectedResourceProfile()
+            if detected and not UI.hasOpenedClasses then UI.selectedClassProfileId = detected end
+            UI.hasOpenedClasses = true
+            if not GPX:GetActiveClassProfileId() and detected then GPX:SetActiveClassProfileId(detected) end
         end
         if frame.tabProfiles and frame.tabGeneral and frame.tabClasses and frame.tabController then
             frame.tabProfiles:SetText(showProfiles and "Profiles *" or "Profiles")
@@ -976,13 +1321,14 @@ function UI:CreateFrame()
             frame.tabClasses:SetText(showClasses and "Classes *" or "Classes")
             frame.tabController:SetText(showController and "Keybinds *" or "Keybinds")
         end
+        frame.tabUnits:SetText(showUnits and "Unit Frames *" or "Unit Frames")
     end
 
     frame.buttons = {}
     local specs = {
         { key = "init", label = "Init Wizard", x = 14, y = -42, width = 116, click = function() GPX:OpenSetupWizard("init") end },
         { key = "recal", label = "Recalibrate", x = 140, y = -42, width = 116, click = function() GPX:OpenSetupWizard("recal") end },
-        { key = "toggleMode", label = "Enable / Disable", x = 266, y = -42, width = 140, click = function() GPX.db.enabled = not GPX.db.enabled if GPX.db.enabled then GPX:ApplyBindings() else GPX:ClearBindings() end UI:Refresh() end },
+        { key = "toggleMode", label = "Enable / Disable", x = 266, y = -42, width = 140, click = function() GPX:Slash(GPX.db.enabled and "disable" or "enable") UI:Refresh() end },
         { key = "toggleBar", label = "Show / Hide Bar", x = 14, y = -82, width = 116, click = function() if GPX.VisualBar then GPX.VisualBar:Slash("toggle") end UI:Refresh() end },
         { key = "lockBar", label = "Layout Edit", x = 140, y = -82, width = 116, click = function() if GPX.VisualBar then GPX.VisualBar:Slash(GPX.db.ui.visualBar.locked and "unlock" or "lock") end UI:Refresh() end },
         { key = "resetBar", label = "Reset Bar", x = 266, y = -82, width = 140, click = function() if GPX.VisualBar then GPX.VisualBar:Slash("reset") end UI:Refresh() end },
@@ -994,7 +1340,11 @@ function UI:CreateFrame()
         { key = "buttonEdit", label = "Button Edit", x = 290, y = -162, width = 116, click = function() if GPX.VisualBar then GPX.VisualBar:Slash((GPX.db.ui.visualBar.buttonLocked ~= false) and "buttonunlock" or "buttonlock") end UI:Refresh() end },
         { key = "gridbook", label = "Open Gridbook", x = 14, y = -202, width = 116, click = function() GPX:Slash("gridbook") end },
         { key = "toggleBags", label = "WoWX Bags", x = 140, y = -202, width = 116, click = function() if GPX.ActionButtons and GPX.ActionButtons.Slash then GPX.ActionButtons:Slash("toggle") end UI:Refresh() end },
-        { key = "layoutProfiles", label = "Layout Profiles", x = 266, y = -202, width = 140, click = function() if setTab then setTab("profiles") end end },
+        { key = "layoutProfiles", label = "Layout Profiles", x = 14, y = -242, width = 116, click = function() if setTab then setTab("profiles") end end },
+        { key = "playerFrame", label = "Player Frame", x = 140, y = -242, width = 140, click = function()
+            if GPX.UnitFrames then GPX.UnitFrames:SetEnabled(not GPX.UnitFrames:IsEnabled()) end
+            UI:Refresh()
+        end },
         { key = "close", label = "Close", x = 290, y = -242, width = 116, click = function() frame:Hide() end },
     }
 
@@ -1039,9 +1389,9 @@ function UI:CreateFrame()
 
     frame.styleButtons = {}
     local styleSpecs = {
-        { id = "keyboard", label = "Keyboard" },
+        { id = "keyboard", label = "Keys" },
         { id = "xbox", label = "Xbox" },
-        { id = "playstation", label = "PlayStation" },
+        { id = "playstation", label = "PS" },
         { id = "switch", label = "Switch" },
         { id = "generic", label = "Generic" },
     }
@@ -1188,6 +1538,7 @@ function UI:CreateFrame()
         frame.resourceButtons.removeLast:SetScript("OnClick", function()
             UI:RemoveLastResourceFromSelected()
         end)
+        frame.navOrder[#frame.navOrder + 1] = frame.resourceButtons.addCustom
         frame.navOrder[#frame.navOrder + 1] = frame.resourceButtons.addMana
         frame.navOrder[#frame.navOrder + 1] = frame.resourceButtons.addRage
         frame.navOrder[#frame.navOrder + 1] = frame.resourceButtons.addEnergy
@@ -1220,13 +1571,13 @@ function UI:CreateFrame()
     if frame.reactiveRows then
         for index, row in ipairs(frame.reactiveRows) do
             row.editButton:SetScript("OnClick", function()
-                UI:BeginReactiveEdit(index)
+                UI:BeginReactiveEdit(row.entryIndex)
             end)
             row.deleteButton:SetScript("OnClick", function()
-                UI:DeleteReactiveSpell(index)
+                UI:DeleteReactiveSpell(row.entryIndex)
             end)
             row.iconButton:SetScript("OnEnter", function()
-                UI:ShowReactiveTooltip(index, row.iconButton)
+                UI:ShowReactiveTooltip(row.entryIndex, row.iconButton)
             end)
             row.iconButton:SetScript("OnLeave", function()
                 GameTooltip:Hide()
@@ -1244,7 +1595,16 @@ function UI:CreateFrame()
             UI:ImportSpellDBFromShareText("merge")
         end)
         frame.spellDBShareButtons.importReplace:SetScript("OnClick", function()
-            UI:ImportSpellDBFromShareText("replace")
+            if not StaticPopupDialogs or not StaticPopup_Show then
+                GPX:Print("Replace confirmation is unavailable. Use Import Merge instead.")
+                return
+            end
+            StaticPopupDialogs.WOWX_REPLACE_CLASS_LIBRARY = {
+                text = "Replace the shared class library? This affects every character using these profiles.",
+                button1 = "Replace", button2 = "Cancel", timeout = 0, whileDead = 1, hideOnEscape = 1,
+                OnAccept = function() UI:ImportSpellDBFromShareText("replace") end,
+            }
+            StaticPopup_Show("WOWX_REPLACE_CLASS_LIBRARY")
         end)
         frame.spellDBShareButtons.output:SetScript("OnClick", function()
             UI:OpenSpellDBShareInOutputWindow()
@@ -1311,45 +1671,20 @@ function UI:CreateFrame()
         frame.navOrder[#frame.navOrder + 1] = button
     end
 
-    local keyCapture = CreateFrame("EditBox", nil, frame)
+    local keyCapture = CreateFrame("Frame", nil, frame)
     keyCapture:SetWidth(8)
     keyCapture:SetHeight(8)
     keyCapture:SetPoint("TOPLEFT", inputPanel, "TOPLEFT", 2, -2)
-    keyCapture:SetAutoFocus(false)
-    keyCapture:EnableKeyboard(true)
-    keyCapture:EnableMouse(true)
-    keyCapture:SetMaxLetters(1)
-    keyCapture:SetText("")
+    keyCapture:EnableKeyboard(false)
     keyCapture:SetScript("OnKeyDown", function(_, key)
         UI:HandleCapturedKey(key)
     end)
-    keyCapture:SetScript("OnChar", function(_, text)
-        if text == " " then
-            UI:HandleCapturedKey("SPACE")
-        else
-            UI:HandleCapturedKey(text)
-        end
-    end)
-    keyCapture:SetScript("OnEscapePressed", function()
-        UI:HandleCapturedKey("ESCAPE")
-    end)
-    keyCapture:SetScript("OnTabPressed", function()
-        UI:HandleCapturedKey("TAB")
-    end)
-    keyCapture:SetScript("OnMouseDown", function(_, mouseButton)
-        UI:HandleCapturedKey(mouseButton)
-    end)
-    keyCapture:SetScript("OnEditFocusLost", function(self)
-        if UI.captureField and UI.frame and UI.frame:IsShown() then
-            self:SetFocus()
-        end
-    end)
 
     local footer = frame:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    footer:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 24, 4)
+    footer:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 150, 10)
     footer:SetWidth(500)
     footer:SetJustifyH("LEFT")
-    footer:SetText("Tip: Turn Layout Edit on, then drag bars from their surrounding chrome and use Edit for precise size and spacing values. Turn Layout Edit off when finished.")
+    footer:SetText("Layout Edit moves surfaces. Button Edit allows action placement.")
 
     self.frame = frame
     self.frame.statusText = statusText
@@ -1364,13 +1699,36 @@ function UI:CreateFrame()
     self.frame.navOrder[#self.frame.navOrder + 1] = tabProfiles
     self.frame.navOrder[#self.frame.navOrder + 1] = tabClasses
     self.frame.navOrder[#self.frame.navOrder + 1] = tabController
+    self.frame.navOrder[#self.frame.navOrder + 1] = tabUnits
     setTab("general")
 
     if GPX.UIMode then
         GPX.UIMode:RegisterContext("settings", {
             label = "Control Center",
             getItems = function()
-                return UI.frame and UI.frame.navOrder or {}
+                local visible = {}
+                for _, item in ipairs(UI.frame and UI.frame.navOrder or {}) do
+                    if item and item:IsVisible() and (not item.IsEnabled or item:IsEnabled() == 1 or item:IsEnabled() == true) then
+                        visible[#visible + 1] = item
+                    end
+                end
+                return visible
+            end,
+            onFocus = function(_, item)
+                local scroll = UI.frame and UI.frame.classesScroll
+                if not scroll or not scroll:IsVisible() then return end
+                local parent = item
+                while parent and parent ~= classesPanel do parent = parent:GetParent() end
+                if not parent then return end
+                local top, bottom = item:GetTop(), item:GetBottom()
+                local viewTop, viewBottom = scroll:GetTop(), scroll:GetBottom()
+                if not (top and bottom and viewTop and viewBottom) then return end
+                local offset = scroll:GetVerticalScroll() or 0
+                if top > viewTop then
+                    scroll:SetVerticalScroll(math.max(0, offset - (top - viewTop) - 8))
+                elseif bottom < viewBottom then
+                    scroll:SetVerticalScroll(math.min(scroll:GetVerticalScrollRange() or 0, offset + (viewBottom - bottom) + 8))
+                end
             end,
             columns = 3,
             isAvailable = function()
@@ -1403,7 +1761,7 @@ function UI:RefreshUtilityButtons()
     local controllerEnabled = GPX:IsControllerEnabled()
     local controllerCfg = GPX:GetControllerConfig()
     if self.frame.controllerEnable then
-        self.frame.controllerEnable:SetText(controllerEnabled and "Controller: Enabled" or "Controller: Disabled - Click to Enable")
+        self.frame.controllerEnable:SetText(controllerEnabled and "Controller: On" or "Controller: Off")
     end
     if self.frame.mouseLookMode then
         if controllerEnabled then
@@ -1518,10 +1876,11 @@ function UI:RefreshProfilePanel()
     local activeProfile = visualBar.GetLayoutProfiles and visualBar:GetLayoutProfiles()[activeName] or nil
     local inputMode = activeProfile and activeProfile.inputMode or "unknown"
     if self.frame.currentProfileText then
-        self.frame.currentProfileText:SetText("Active Layout Profile: " .. tostring(activeName) .. "   Mode: " .. tostring(inputMode) .. "   Available: " .. table.concat(names, ", "))
+        self.frame.currentProfileText:SetText("Active: " .. tostring(activeName) .. "  |  " .. tostring(inputMode) .. "  |  Saved: " .. tostring(#names))
     end
     if self.frame.profileNameBox and (not self.captureField) then
-        if self.frame.profileNameBox:GetText() == nil or self.frame.profileNameBox:GetText() == "" then
+        if (self.frame.profileNameBox:GetText() == nil or self.frame.profileNameBox:GetText() == "")
+            and not self.frame.profileNameBox:HasFocus() then
             self.frame.profileNameBox:SetText(activeName)
         end
     end
@@ -1542,15 +1901,15 @@ function UI:RefreshProfilePanel()
         end
     end
 
-    local classToken = GPX:GetResolvedClassToken("player") or "UNKNOWN"
+    local classToken = self:GetDetectedResourceClass() or "UNKNOWN"
     local profileId = self:GetSelectedClassProfileId()
     local classProfile = self:GetSelectedClassProfile()
     if self.frame.profileClassText then
         local displayName = classProfile and (classProfile.displayName or profileId) or (profileId or "none")
         self.frame.profileClassText:SetText(
-            "Class Profile: " .. tostring(displayName)
-            .. " (ID: " .. tostring(profileId or "none") .. ")"
-            .. "   Player Class: " .. tostring(classToken)
+            "Editing class: " .. tostring(displayName)
+            .. "  |  Applied: " .. tostring(GPX:GetActiveClassProfileId() or "none")
+            .. "  |  Detected: " .. tostring(classToken)
         )
     end
 
@@ -1565,6 +1924,22 @@ function UI:RefreshProfilePanel()
     if self.frame.profileClassUsePlayer then
         SetFrameEnabled(self.frame.profileClassUsePlayer, classToken ~= "")
     end
+end
+
+-- Resource-class detection is independent from action paging and supports custom realms
+-- that report a stock token as the second return from UnitClass.
+local resourceClasses = {}
+for token in string.gmatch("BARBARIAN WITCHDOCTOR DEMONHUNTER WITCHHUNTER STORMBRINGER FLESHWARDEN GUARDIAN MONK SONOFARUGAL RANGER CHRONOMANCER NECROMANCER PYROMANCER CULTIST STARCALLER SUNCLERIC TINKER PROPHET REAPER TEMPLAR WILDWALKER SPIRITMAGE RUNEMASTER", "%S+") do
+    resourceClasses[token] = true
+end
+function UI:GetDetectedResourceClass()
+    local localized, token = UnitClass("player")
+    localized = string.upper(tostring(localized or "")):gsub("[%s%-]", "")
+    token = string.upper(tostring(token or "")):gsub("[%s%-]", "")
+    if resourceClasses[localized] then return localized end
+    if resourceClasses[token] then return token end
+    if token ~= "" then return token end
+    return localized ~= "" and localized or nil
 end
 
 function UI:GetClassProfileOrder()
@@ -1584,25 +1959,17 @@ function UI:GetSelectedClassProfileId()
         return active
     end
 
+    local classToken = self:GetDetectedResourceClass()
+    if classToken and profiles[classToken] then
+        self.selectedClassProfileId = classToken
+        return classToken
+    end
     local fromDB = GPX:GetActiveClassProfileId()
     if fromDB and profiles[fromDB] then
         self.selectedClassProfileId = fromDB
         return fromDB
     end
-
-    local classToken = GPX:GetResolvedClassToken("player")
-    if classToken and profiles[classToken] then
-        self.selectedClassProfileId = classToken
-        GPX:SetActiveClassProfileId(classToken)
-        return classToken
-    end
-
-    local order = self:GetClassProfileOrder()
-    self.selectedClassProfileId = order[1]
-    if self.selectedClassProfileId then
-        GPX:SetActiveClassProfileId(self.selectedClassProfileId)
-    end
-    return self.selectedClassProfileId
+    return nil
 end
 
 function UI:GetSelectedClassProfile()
@@ -1623,29 +1990,42 @@ function UI:SelectClassProfile(profileId)
     end
 
     self.selectedClassProfileId = key
-    GPX:SetActiveClassProfileId(key)
     self.selectedReactiveRow = nil
+    self.reactiveOffset = 0
     self.selectedResourceIndex = nil
     self:RefreshClassesPanel()
     return true
 end
 
-function UI:SyncSelectedClassProfileToPlayer(shouldCreate)
-    local classToken = string.upper(trimText(GPX:GetResolvedClassToken("player") or ""))
+function UI:EnsureDetectedResourceProfile(shouldCreate)
+    local classToken = string.upper(trimText(self:GetDetectedResourceClass() or ""))
     if classToken == "" then
         return false
     end
 
     local profiles = GPX:GetClassProfiles() or {}
-    if not profiles[classToken] and shouldCreate then
+    if not profiles[classToken] and shouldCreate ~= false then
         GPX:EnsureClassProfile(classToken, classToken, classToken)
         profiles = GPX:GetClassProfiles() or {}
+        local presets = WoWXSystems and WoWXSystems.ResourcePresets
+        if presets and presets.GetClassSuggestions then
+            for _, definition in ipairs(presets:GetClassSuggestions(classToken)) do
+                GPX:AddClassProfileResource(classToken, definition)
+            end
+        end
     end
 
     if not profiles[classToken] then
         return false
     end
 
+    return classToken
+end
+
+function UI:SyncSelectedClassProfileToPlayer(shouldCreate)
+    local classToken = self:EnsureDetectedResourceProfile(shouldCreate)
+    if not classToken then return false end
+    GPX:SetActiveClassProfileId(classToken)
     return self:SelectClassProfile(classToken)
 end
 
@@ -1718,48 +2098,93 @@ function UI:CycleSelectedResource(delta)
     self:RefreshClassesPanel()
 end
 
-function UI:BuildResourcePreviewLines(resource)
-    if type(resource) ~= "table" then
-        return {
-            "Preview: no resource selected.",
-        }, nil
-    end
-
-    local lines = {}
-    local auraStacks, auraIcon = getAuraStackByID("player", resource.auraID, resource.filter)
-    local maxValue = tonumber(resource.maxValue) or 0
-    local useCount = resource.useCount == true
-    local displayType = tostring(resource.displayType or "bar")
-
-    lines[#lines + 1] = "Preview: " .. tostring(resource.label or resource.id or "Resource")
-    lines[#lines + 1] = "Type=" .. displayType .. "  AuraID=" .. tostring(resource.auraID or "-") .. "  Stacks=" .. tostring(auraStacks)
-
-    if displayType == "fragments" then
-        local divideBy = tonumber(resource.fragmentDivideBy or resource.fragmentCount or 3) or 3
-        if divideBy < 1 then
-            divideBy = 1
+function UI:CaptureAuraSnapshot()
+    if not UnitAura then return end
+    local entries = {}
+    for _, filter in ipairs({ "HELPFUL", "HARMFUL" }) do
+        for index = 1, 40 do
+            local name, _, _, count, _, duration, _, _, _, _, spellID = UnitAura("player", index, filter)
+            if not name then break end
+            entries[#entries + 1] = filter .. " " .. tostring(name) .. " | ID " .. tostring(spellID or "?")
+                .. " | stacks " .. tostring(count or 0) .. " | duration " .. tostring(duration or 0)
         end
-        local raw = useCount and auraStacks or math.min(1, auraStacks)
-        local full = math.floor(raw / divideBy)
-        local partial = raw % divideBy
-        lines[#lines + 1] = "Souls=" .. tostring(full) .. "/" .. tostring(maxValue) .. "  Fragments=" .. tostring(partial) .. "/" .. tostring(divideBy)
-        lines[#lines + 1] = "Math: totalFragments=" .. tostring(raw) .. " = (souls * " .. tostring(divideBy) .. ") + partial"
-    elseif displayType == "pips" then
-        local current = useCount and auraStacks or math.min(1, auraStacks)
-        lines[#lines + 1] = "Pips=" .. tostring(current) .. "/" .. tostring(maxValue)
+    end
+    table.sort(entries)
+    local snapshot = #entries > 0 and table.concat(entries, "; ") or "(no auras)"
+    if snapshot == self.lastAuraSnapshot then return end
+    self.lastAuraSnapshot = snapshot
+    self.auraHistory = self.auraHistory or {}
+    self.auraHistory[#self.auraHistory + 1] = string.format("%.1fs: %s", GetTime() - self.auraRecordingStart, snapshot)
+    if #self.auraHistory > 40 then table.remove(self.auraHistory, 1) end
+end
+
+function UI:ToggleAuraRecording()
+    if self.auraRecording then
+        self.auraRecording = false
+        self.auraRecorder:UnregisterEvent("UNIT_AURA")
+        GPX:Print("Aura recording stopped. Use Inspect Auras to view it.")
+        return
+    end
+    self.auraHistory, self.lastAuraSnapshot = {}, nil
+    self.auraRecordingStart = GetTime()
+    self.auraRecording = true
+    if not self.auraRecorder then
+        self.auraRecorder = CreateFrame("Frame")
+        self.auraRecorder:SetScript("OnEvent", function(_, _, unit)
+            if unit == "player" then UI:CaptureAuraSnapshot() end
+        end)
+    end
+    self.auraRecorder:RegisterEvent("UNIT_AURA")
+    self:CaptureAuraSnapshot()
+    GPX:Print("Aura recording started. Build resources, then stop and inspect.")
+end
+
+function UI:InspectPlayerAuras()
+    local lines = { "Player aura snapshot (use spell IDs in resource definitions):" }
+    if not UnitAura then
+        lines[#lines + 1] = "UnitAura is not available on this client."
     else
-        local current = useCount and auraStacks or math.min(1, auraStacks)
-        lines[#lines + 1] = "BarValue=" .. tostring(current) .. "  Max=" .. tostring(maxValue)
+        for _, filter in ipairs({ "HELPFUL", "HARMFUL" }) do
+            lines[#lines + 1] = "-- " .. filter .. " --"
+            local found = false
+            for index = 1, 40 do
+                local name, _, _, count, _, duration, _, caster, _, _, spellID = UnitAura("player", index, filter)
+                if not name then break end
+                found = true
+                lines[#lines + 1] = tostring(name) .. " | ID " .. tostring(spellID or "?")
+                    .. " | stacks " .. tostring(count or 0) .. " | duration " .. tostring(duration or 0)
+                    .. " | caster " .. tostring(caster or "?")
+            end
+            if not found then lines[#lines + 1] = "(none)" end
+        end
     end
+    if self.auraHistory and #self.auraHistory > 0 then
+        lines[#lines + 1] = ""
+        lines[#lines + 1] = "Recorded aura changes (latest 40):"
+        for _, entry in ipairs(self.auraHistory) do lines[#lines + 1] = entry end
+    end
+    GPX:SetOutputWindowLines(lines, "Player Auras", true)
+end
 
-    if resource.fragmentSpellID then
-        lines[#lines + 1] = "FragmentSpellID=" .. tostring(resource.fragmentSpellID)
+function UI:BuildResourcePreviewLines(resource)
+    if type(resource) ~= "table" then return { "Preview: no resource selected." }, nil end
+    local _, icon = getAuraStackByID("player", resource.auraID, resource.filter)
+    local lines = { "Saved preview: " .. tostring(resource.label or resource.id or "Resource") }
+    local value, maximum
+    if GPX.UnitFrames and GPX.UnitFrames.GetResourceValue then
+        value, maximum = GPX.UnitFrames:GetResourceValue(resource)
     end
-    if resource.infusionSpellID then
-        lines[#lines + 1] = "InfusionSpellID=" .. tostring(resource.infusionSpellID)
+    if value ~= nil and maximum then
+        lines[#lines + 1] = string.format("Value: %.2f / %.2f", value, maximum)
+        lines[#lines + 1] = "Display: " .. tostring(resource.displayType or "bar")
+        if resource.displayType == "fragments" then
+            lines[#lines + 1] = "Full: " .. math.floor(value) .. "   Partial: " .. string.format("%.2f", value - math.floor(value))
+        end
+    else
+        lines[#lines + 1] = "No readable value. Check the source and maximum."
     end
-
-    return lines, auraIcon
+    lines[#lines + 1] = "Aura ID: " .. tostring(resource.auraID or "none")
+    return lines, icon
 end
 
 function UI:SaveSelectedResourceEdit()
@@ -1782,17 +2207,60 @@ function UI:SaveSelectedResourceEdit()
         nextValue.id = nextID
     end
 
-    local nextAuraID = toNumberOrNil(inspector.auraBox:GetText())
+    local displayName = trimText(inspector.nameBox:GetText())
+    if displayName ~= "" then nextValue.label = displayName end
+    nextValue.filter = inspector.filterButton.filter or "HELPFUL"
+    local function readId(box, label)
+        local text = trimText(box:GetText())
+        if text == "" then return nil, true end
+        local value = tonumber(text)
+        if not value or value < 1 or value ~= math.floor(value) then
+            GPX:Print(label .. " must be a positive whole number or blank.")
+            return nil, false
+        end
+        return value, true
+    end
+    local nextAuraID, valid = readId(inspector.auraBox, "Aura ID")
+    if not valid then return end
+    local secondaryID; secondaryID, valid = readId(inspector.secondaryAuraBox, "Alt Aura ID")
+    if not valid then return end
+    local fragmentID; fragmentID, valid = readId(inspector.fragmentBox, "Fragment spell ID")
+    if not valid then return end
+    local infusionID; infusionID, valid = readId(inspector.infusionBox, "Infusion spell ID")
+    if not valid then return end
+    local modifierID; modifierID, valid = readId(inspector.modifierAuraBox, "Bonus Aura ID")
+    if not valid then return end
+    local percentText = trimText(inspector.modifierPercentBox:GetText())
+    local percent = toNumberOrNil(percentText)
+    if percentText ~= "" and (not percent or percent < 0) then
+        GPX:Print("Bonus per stack must be a non-negative number or blank.")
+        return
+    end
+    nextValue.modifierAuraID = modifierID
+    nextValue.modifierPerStack = percent
+    if inspector.colorButton.color then nextValue.color = GPX:DeepCopy(inspector.colorButton.color) end
+    nextValue.showCountdown = inspector.countdownCheck:GetChecked() and true or false
     nextValue.auraID = nextAuraID
+    nextValue.secondaryAuraID = secondaryID
     if nextAuraID then
         nextValue.sourceType = "aura"
+        nextValue.engineResource = nil
     end
 
     local nextMax = toNumberOrNil(inspector.maxBox:GetText())
+    if (trimText(inspector.maxBox:GetText()) ~= "" and not nextMax) or (nextMax and nextMax <= 0) then
+        GPX:Print("Maximum must be greater than zero.")
+        return
+    end
+    local divideBy = toNumberOrNil(inspector.divideBox:GetText())
+    if (trimText(inspector.divideBox:GetText()) ~= "" and not divideBy) or (divideBy and (divideBy < 1 or divideBy ~= math.floor(divideBy))) then
+        GPX:Print("Fragments per pip must be a positive whole number.")
+        return
+    end
     nextValue.maxValue = nextMax
-    nextValue.fragmentSpellID = toNumberOrNil(inspector.fragmentBox:GetText())
-    nextValue.infusionSpellID = toNumberOrNil(inspector.infusionBox:GetText())
-    nextValue.fragmentDivideBy = toNumberOrNil(inspector.divideBox:GetText())
+    nextValue.fragmentSpellID = fragmentID
+    nextValue.infusionSpellID = infusionID
+    nextValue.fragmentDivideBy = divideBy
     nextValue.useCount = inspector.useCountCheck:GetChecked() and true or false
 
     local fragmentsChecked = inspector.fragmentsCheck:GetChecked() and true or false
@@ -1816,6 +2284,7 @@ function UI:SaveSelectedResourceEdit()
     end
 
     GPX:Print("Saved resource: " .. tostring(nextValue.label or nextValue.id or index))
+    inspector.loadedResource = nil
     self:RefreshClassesPanel()
 end
 
@@ -1842,7 +2311,6 @@ function UI:CycleSelectedClassProfile(delta)
     end
 
     self.selectedClassProfileId = order[nextIndex]
-    GPX:SetActiveClassProfileId(self.selectedClassProfileId)
     self.selectedReactiveRow = nil
     self.selectedResourceIndex = nil
     self:RefreshClassesPanel()
@@ -1862,6 +2330,23 @@ function UI:SaveSelectedClassDisplayName()
     if GPX:SetClassProfileDisplayName(profileId, text) then
         GPX:Print("Class profile renamed: " .. tostring(text))
     end
+    self:RefreshClassesPanel()
+end
+
+function UI:AddSuggestedResources()
+    local id = self:GetSelectedClassProfileId()
+    local profile = self:GetSelectedClassProfile()
+    local presets = WoWXSystems and WoWXSystems.ResourcePresets
+    if not id or not profile or not presets or not presets.GetClassSuggestions then return end
+    local suggestions = presets:GetClassSuggestions(profile.classToken or id)
+    local existing, added = {}, 0
+    for _, row in ipairs(profile.resources or {}) do if row.id then existing[row.id] = true end end
+    for _, row in ipairs(suggestions) do
+        if not existing[row.id] and GPX:AddClassProfileResource(id, row) then
+            existing[row.id] = true; added = added + 1
+        end
+    end
+    GPX:Print(added > 0 and ("Added " .. added .. " suggested resource(s); verify their IDs on this server.") or "No new suggestions for this class.")
     self:RefreshClassesPanel()
 end
 
@@ -1898,7 +2383,8 @@ function UI:RemoveLastResourceFromSelected()
     if #profile.resources < 1 then
         return
     end
-    GPX:RemoveClassProfileResource(profileId, #profile.resources)
+    GPX:RemoveClassProfileResource(profileId, self:GetSelectedResourceIndex())
+    self.selectedResourceIndex = nil
     self:RefreshClassesPanel()
 end
 
@@ -1934,6 +2420,10 @@ function UI:CommitReactiveEdit()
         GPX:AddClassProfileReactiveSpell(profileId, spellID)
     end
 
+    local profile = self:GetSelectedClassProfile()
+    if not self.selectedReactiveRow and profile and profile.reactiveSpells then
+        self.reactiveOffset = math.max(0, math.floor((#profile.reactiveSpells - 1) / 4) * 4)
+    end
     self.selectedReactiveRow = nil
     self.frame.reactiveInput:SetText("")
     self:RefreshClassesPanel()
@@ -2091,12 +2581,25 @@ function UI:GetCurrentSpecText()
 end
 
 function UI:RefreshClassesPanel()
+    if self.frame and self.frame.nativeChainButton then
+        local units = GPX.UnitFrames
+        local active = GPX.GetActiveClassProfile and GPX:GetActiveClassProfile()
+        local detected = self.GetDetectedResourceClass and self:GetDetectedResourceClass()
+        local available = units and units.IsNativeOathChainEnabled and _G.CoAResourceSegmentBar
+            and active and active.classToken == "TEMPLAR" and detected == "TEMPLAR"
+        if available then
+            self.frame.nativeChainButton:SetText(units:IsNativeOathChainEnabled() and "Attach Chain: On" or "Attach Chain: Off")
+            self.frame.nativeChainButton:Show()
+        else
+            self.frame.nativeChainButton:Hide()
+        end
+    end
     if not self.frame or not self.frame.classesPanel then
         return
     end
 
     local descriptor = GPX:GetGameTypeDescriptor()
-    local classToken = GPX:GetResolvedClassToken("player") or "UNKNOWN"
+    local classToken = self:GetDetectedResourceClass() or "UNKNOWN"
     local specText = self:GetCurrentSpecText()
     local profileId = self:GetSelectedClassProfileId()
     local profile = self:GetSelectedClassProfile()
@@ -2105,8 +2608,8 @@ function UI:RefreshClassesPanel()
         self.frame.classesStateText:SetText(
             "Class: " .. tostring(classToken)
             .. "\nSpec: " .. tostring(specText)
-            .. "\nGame Type: " .. tostring(descriptor and descriptor.gameType or "classic")
-            .. "\nActive Profile: " .. tostring(profileId or "none")
+            .. "\nRealm: " .. tostring((GetRealmName and GetRealmName()) or "unknown")
+            .. "\nApplied to this character: " .. tostring(GPX:GetActiveClassProfileId() or "none")
         )
     end
 
@@ -2116,6 +2619,9 @@ function UI:RefreshClassesPanel()
         self.frame.classProfileLabel:SetText("Profile: " .. tostring(displayName) .. lockText)
     end
 
+    if self.frame.classDropdown then
+        UIDropDownMenu_SetText(self.frame.classDropdown, profile and (profile.displayName or profileId) or "Choose a class")
+    end
     if self.frame.classNameBox then
         local desired = profile and (profile.displayName or profileId) or ""
         if trimText(self.frame.classNameBox:GetText()) == "" or not self.frame.classNameBox:HasFocus() then
@@ -2130,15 +2636,13 @@ function UI:RefreshClassesPanel()
     if self.frame.resourcesText then
         local lines = {}
         local resources = (profile and profile.resources) or {}
-        if #resources == 0 then
-            lines[#lines + 1] = "No resources configured. Add core resources or custom aura resources."
+        local selected = self:GetSelectedResourceIndex()
+        local resource = selected and resources[selected]
+        if resource then
+            lines[1] = "Selected " .. selected .. "/" .. #resources .. ": " .. tostring(resource.label or resource.id or "Resource")
+            lines[2] = "Source: " .. tostring(resource.engineResource or resource.auraID or "custom") .. "   Display: " .. tostring(resource.displayType or "bar")
         else
-            for i, resource in ipairs(resources) do
-                local marker = (self:GetSelectedResourceIndex() == i) and "*" or " "
-                local source = resource.engineResource or resource.auraID or resource.spellID or "custom"
-                local mode = tostring(resource.displayType or "bar")
-                lines[#lines + 1] = marker .. i .. ". " .. tostring(resource.label or resource.id or "Resource") .. " [" .. mode .. "] [" .. tostring(source) .. "]"
-            end
+            lines[1] = "No resources yet. Add one below."
         end
         self.frame.resourcesText:SetText(table.concat(lines, "\n"))
     end
@@ -2149,10 +2653,19 @@ function UI:RefreshClassesPanel()
         local resources = (profile and profile.resources) or {}
 
         if not resource then
+            inspector.loadedResource = nil
             inspector.pickText:SetText("No resource")
             inspector.icon:SetTexture("Interface\\Icons\\INV_Misc_QuestionMark")
+            inspector.nameBox:SetText("")
+            inspector.filterButton.filter = "HELPFUL"
+            inspector.filterButton:SetText("Aura: Helpful")
             inspector.idBox:SetText("")
             inspector.auraBox:SetText("")
+            inspector.secondaryAuraBox:SetText("")
+            inspector.modifierAuraBox:SetText("")
+            inspector.modifierPercentBox:SetText("")
+            inspector.countdownCheck:SetChecked(nil)
+            inspector.colorButton:LoadColor(nil)
             inspector.maxBox:SetText("")
             inspector.fragmentBox:SetText("")
             inspector.infusionBox:SetText("")
@@ -2179,29 +2692,29 @@ function UI:RefreshClassesPanel()
             inspector.icon:SetTexture(auraIcon or "Interface\\Icons\\INV_Misc_QuestionMark")
             inspector.pickText:SetText("#" .. tostring(selectedIndex) .. "/" .. tostring(#resources))
 
-            if not inspector.idBox:HasFocus() then
+            -- Routine refreshes must not erase edits while the player is filling the form.
+            if inspector.loadedResource ~= resource then
+                inspector.loadedResource = resource
+                inspector.nameBox:SetText(tostring(resource.label or ""))
+                inspector.filterButton.filter = resource.filter or "HELPFUL"
+                local filterNames = { HELPFUL = "Helpful", HARMFUL = "Harmful", HARMFUL_OR_HELPFUL = "Both" }
+                inspector.filterButton:SetText("Aura: " .. (filterNames[inspector.filterButton.filter] or "Helpful"))
                 inspector.idBox:SetText(tostring(resource.id or ""))
-            end
-            if not inspector.auraBox:HasFocus() then
                 inspector.auraBox:SetText(resource.auraID and tostring(resource.auraID) or "")
-            end
-            if not inspector.maxBox:HasFocus() then
+                inspector.secondaryAuraBox:SetText(resource.secondaryAuraID and tostring(resource.secondaryAuraID) or "")
+                inspector.modifierAuraBox:SetText(resource.modifierAuraID and tostring(resource.modifierAuraID) or "")
+                inspector.modifierPercentBox:SetText(resource.modifierPerStack and tostring(resource.modifierPerStack) or "")
+                inspector.countdownCheck:SetChecked(resource.showCountdown and 1 or nil)
+                inspector.colorButton:LoadColor(resource.color)
                 inspector.maxBox:SetText(resource.maxValue and tostring(resource.maxValue) or "")
-            end
-            if not inspector.fragmentBox:HasFocus() then
                 inspector.fragmentBox:SetText(resource.fragmentSpellID and tostring(resource.fragmentSpellID) or "")
-            end
-            if not inspector.infusionBox:HasFocus() then
                 inspector.infusionBox:SetText(resource.infusionSpellID and tostring(resource.infusionSpellID) or "")
-            end
-            if not inspector.divideBox:HasFocus() then
                 inspector.divideBox:SetText(resource.fragmentDivideBy and tostring(resource.fragmentDivideBy) or "")
+                local displayType = tostring(resource.displayType or "bar")
+                inspector.useCountCheck:SetChecked(resource.useCount and 1 or nil)
+                inspector.pipCheck:SetChecked((displayType == "pips" or displayType == "fragments") and 1 or nil)
+                inspector.fragmentsCheck:SetChecked(displayType == "fragments" and 1 or nil)
             end
-
-            local displayType = tostring(resource.displayType or "bar")
-            inspector.useCountCheck:SetChecked(resource.useCount and 1 or nil)
-            inspector.pipCheck:SetChecked((displayType == "pips" or displayType == "fragments") and 1 or nil)
-            inspector.fragmentsCheck:SetChecked(displayType == "fragments" and 1 or nil)
 
             local previewLines = self:BuildResourcePreviewLines(resource)
             inspector.previewText:SetText(table.concat(previewLines, "\n"))
@@ -2213,11 +2726,21 @@ function UI:RefreshClassesPanel()
 
     if self.frame.reactiveRows then
         local reactive = (profile and profile.reactiveSpells) or {}
+        local maxOffset = math.max(0, math.floor((#reactive - 1) / 4) * 4)
+        local offset = math.min(self.reactiveOffset or 0, maxOffset)
+        self.reactiveOffset = offset
+        if self.frame.reactivePrev then
+            SetFrameEnabled(self.frame.reactivePrev, offset > 0)
+            SetFrameEnabled(self.frame.reactiveNext, offset + 4 < #reactive)
+            self.frame.reactivePage:SetText("Showing " .. tostring(#reactive == 0 and 0 or offset + 1) .. "-" .. tostring(math.min(offset + 4, #reactive)) .. " of " .. tostring(#reactive))
+        end
         for rowIndex, rowFrame in ipairs(self.frame.reactiveRows) do
-            local entry = reactive[rowIndex]
+            rowFrame.entryIndex = offset + rowIndex
+            local entry = reactive[rowFrame.entryIndex]
             if entry then
                 local spellID = tonumber(entry.spellID)
-                local spellName, _, icon = spellID and GetSpellInfo(spellID) or nil
+                local spellName, _, icon
+                if spellID and GetSpellInfo then spellName, _, icon = GetSpellInfo(spellID) end
                 rowFrame.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
                 rowFrame.spellText:SetText((spellName or "Unknown") .. " (" .. tostring(spellID or "?") .. ")")
                 rowFrame.editButton:Enable()
@@ -2242,6 +2765,8 @@ function UI:RefreshClassesPanel()
             self.frame.reactiveEditHint:SetText("Use this panel to build reactives in-game, then share/import via SpellDB Share.")
         end
     end
+
+    if GPX.UnitFrames and GPX.UnitFrames.Update then GPX.UnitFrames:Update() end
 
     if self.frame.spellDBShareStatus then
         local text = self:GetSpellDBShareText()
@@ -2312,12 +2837,63 @@ function UI:GetActiveMappingFields()
     return fields
 end
 
+function UI:GetCurrentActionKeys(slot)
+    local function unmodified(key)
+        return not (key:match("^SHIFT%-") or key:match("^CTRL%-") or key:match("^ALT%-"))
+    end
+    local keys, seen = {}, {}
+    local buttonName = "WoWXActionButton" .. tostring(slot)
+    local nativeCommand = "ACTIONBUTTON" .. tostring(slot)
+    for key, entry in pairs(GPX.appliedBindings or {}) do
+        if type(entry) == "table" and not entry.cleared and unmodified(key) then
+            local command = tostring(entry.command or "")
+            local proxySlot = tonumber(command:match("^CLICK WoWXBindButton_MULTIACTIONBAR%dBUTTON(%d+)%s*$")
+                or command:match("^CLICK WoWXBindButton_MULTIACTIONBAR%dBUTTON(%d+):LeftButton$"))
+            local matches = command == nativeCommand or command == "CLICK " .. buttonName
+                or command == "CLICK " .. buttonName .. ":LeftButton" or proxySlot == tonumber(slot)
+            local actual = GetBindingAction and tostring(GetBindingAction(key) or "") or ""
+            local expectedButton = command:match("^CLICK ([^:]+)")
+            if matches and (entry.mode == "override" or not GetBindingAction
+                or (expectedButton and actual:find(expectedButton, 1, true))
+                or actual == nativeCommand) then
+                keys[#keys + 1] = key; seen[key] = true
+            end
+        end
+    end
+    if GetBindingKey then
+        for _, command in ipairs({ "CLICK " .. buttonName .. ":LeftButton", nativeCommand }) do
+            local first, second = GetBindingKey(command)
+            for _, key in ipairs({ first or "", second or "" }) do
+                if key ~= "" and unmodified(key) and not seen[key] then
+                    keys[#keys + 1] = key; seen[key] = true
+                end
+            end
+        end
+    end
+    -- The configured key drives WoWX's bar; native secondary keys may also
+    -- remain bound, but must not displace it in the main slot label.
+    local preferred = self:GetMappingValue("action" .. tostring(slot))
+    table.sort(keys, function(a, b)
+        if a == preferred then return b ~= preferred end
+        if b == preferred then return false end
+        return a < b
+    end)
+    return keys
+end
+
 function UI:GetMappingValue(field)
+    local slot = getActionSlotForField(field)
+    if slot and not GPX:IsControllerEnabled() then
+        return GPX:GetKeyboardActionKey(slot) or "--"
+    end
     local profile = GPX:GetProfile()
     local setup = profile and profile.setup or nil
-    if not setup then
-        return "--"
+    local modifier = tonumber(tostring(field or ""):match("^mod([123])$"))
+    if modifier then
+        local effective = GPX:GetEffectiveModifierKeys(setup)
+        return effective[modifier] or "--"
     end
+    if not setup then return "--" end
 
     if field == "jump" then
         return setup.jumpKey or "--"
@@ -2335,14 +2911,47 @@ function UI:GetMappingValue(field)
 
     local actionSlot = getActionSlotForField(field)
     if actionSlot and actionSlot >= 1 and actionSlot <= 12 then
+        if not GPX:IsControllerEnabled() and actionSlot == 1 and GPX:GetActionKeyBaseSlot(setup) > 1 then
+            return setup.jumpKey or "--"
+        end
         return GPX:GetSetupActionKey(setup, actionSlot) or "--"
     end
     return "--"
 end
 
 function UI:SetMappingValue(field, value)
+    if InCombatLockdown and InCombatLockdown() then
+        GPX:Print("Change mappings after combat ends.")
+        return false
+    end
+    local slot = getActionSlotForField(field)
+    if slot and not GPX:IsControllerEnabled() then
+        for other = 1, 12 do
+            if other ~= slot and GPX:GetKeyboardActionKey(other) == value then
+                GPX:Print("That key is already assigned to slot " .. other .. ". Choose another key first.")
+                return false
+            end
+        end
+        local engine = GPX:GetBindingEngineConfig()
+        engine.keyboardActionKeys = engine.keyboardActionKeys or {}
+        engine.keyboardActionKeys[slot] = value
+        self:ScheduleBindingRefresh()
+        return true
+    end
     local profile = GPX:GetProfile()
     local setup = GPX:GetOrCreateSetup(profile)
+    local modifier = tonumber(tostring(field or ""):match("^mod([123])$"))
+    if modifier then
+        local effective = GPX:GetEffectiveModifierKeys(setup)
+        for index = 1, 3 do
+            if index ~= modifier and effective[index] == value then
+                effective[index] = effective[modifier]
+                break
+            end
+        end
+        effective[modifier] = value
+        setup.modifiers = effective
+    end
 
     if field == "jump" then
         setup.jumpKey = value
@@ -2359,22 +2968,27 @@ function UI:SetMappingValue(field, value)
     else
         local actionSlot = getActionSlotForField(field)
         if actionSlot and actionSlot >= 1 and actionSlot <= 12 then
-            if GPX:IsControllerEnabled() then
-                setup.actionKeyBaseSlot = 1
-                setup.actionButtonCount = math.max(9, GPX:GetConfiguredActionButtonCount(setup), actionSlot)
-            elseif not setup.actionKeyBaseSlot or setup.actionKeyBaseSlot < 2 then
-                setup.actionKeyBaseSlot = 2
-                setup.actionButtonCount = 12
+            for otherSlot = 1, 12 do
+                if otherSlot ~= actionSlot and self:GetMappingValue("action" .. otherSlot) == value then
+                    GPX:Print("That key is already assigned to action " .. otherSlot .. ". Choose another key first.")
+                    return false
+                end
             end
-            GPX:SetSetupActionKey(setup, actionSlot, value)
+            if not GPX:IsControllerEnabled() and actionSlot == 1 and GPX:GetActionKeyBaseSlot(setup) > 1 then
+                setup.jumpKey = value
+            else
+                GPX:SetSetupActionKey(setup, actionSlot, value)
+            end
         end
     end
 
     local ok, err = GPX:ApplySetupFromProfile(profile, { deferBindings = true })
     if ok then
         self:ScheduleBindingRefresh()
+        return true
     else
         GPX:Print(err or "Failed to update mapping.")
+        return false
     end
 end
 
@@ -2385,7 +2999,7 @@ function UI:StartInputCapture(field)
 
     self.captureField = field
     self.frame.inputHint:SetText("Capturing " .. field .. "... press a key now (ESC cancels)")
-    self.frame.keyCapture:SetFocus()
+    self.frame.keyCapture:EnableKeyboard(true)
 end
 
 function UI:HandleCapturedKey(rawKey)
@@ -2401,7 +3015,7 @@ function UI:HandleCapturedKey(rawKey)
     if key == "ESCAPE" then
         self.captureField = nil
         self.frame.inputHint:SetText("Click a mapping button, then press a key to update labels and optional session overrides.")
-        self.frame.keyCapture:ClearFocus()
+        self.frame.keyCapture:EnableKeyboard(false)
         self:Refresh()
         return
     end
@@ -2411,10 +3025,15 @@ function UI:HandleCapturedKey(rawKey)
         return
     end
 
-    self:SetMappingValue(self.captureField, key)
-    self.frame.inputHint:SetText("Mapped " .. self.captureField .. " to " .. key .. ". Click another mapping button to continue.")
+    local field = self.captureField
+    local applied = self:SetMappingValue(field, key)
+    if applied then
+        self.frame.inputHint:SetText("Mapped " .. field .. " to " .. key .. ". Click another mapping button to continue.")
+    else
+        self.frame.inputHint:SetText("Mapping was not changed. Check the chat message and try again.")
+    end
     self.captureField = nil
-    self.frame.keyCapture:ClearFocus()
+    self.frame.keyCapture:EnableKeyboard(false)
     self:Refresh()
 end
 
@@ -2432,8 +3051,22 @@ function UI:RefreshMappingButtons()
             local col = (index - 1) % 3
             local row = math.floor((index - 1) / 3)
             button:ClearAllPoints()
-            button:SetPoint("TOPLEFT", self.frame.inputHint:GetParent(), "TOPLEFT", 14 + (col * 164), -40 - (row * 24))
-            button:SetText(entry.label .. ": " .. self:GetMappingValue(entry.field))
+            button:SetPoint("TOPLEFT", self.frame.inputHint:GetParent(), "TOPLEFT", 14 + (col * 164), -68 - (row * 27))
+            local slot = getActionSlotForField(entry.field)
+            local keys = slot and self:GetCurrentActionKeys(slot) or nil
+            local value = keys and (keys[1] or "--") or self:GetMappingValue(entry.field)
+            local title = slot and ("Slot " .. slot) or entry.label
+            local short = tostring(value)
+            if #short > 12 then short = string.sub(short, 1, 10) .. ".." end
+            button:SetText(title .. ": " .. short)
+            button.mappingDetails = title .. "\nCurrent: " .. (keys and (#keys > 0 and table.concat(keys, ", ") or "Not bound") or tostring(value))
+                .. "\nConfigured: " .. tostring(self:GetMappingValue(entry.field)) .. "\nClick to change."
+            button:SetScript("OnEnter", function(selfButton)
+                GameTooltip:SetOwner(selfButton, "ANCHOR_RIGHT")
+                for line in string.gmatch(selfButton.mappingDetails or "", "[^\n]+") do GameTooltip:AddLine(line) end
+                GameTooltip:Show()
+            end)
+            button:SetScript("OnLeave", function() GameTooltip:Hide() end)
             button:Enable()
             button:SetAlpha(1.0)
             button:Show()
@@ -2452,11 +3085,21 @@ function UI:BuildBindingSummary()
     local profile = GPX:GetProfile()
     local setup = profile and profile.setup or nil
     if not profile or not profile.bindings or not setup then
-        return "No mapping profile yet. Init is optional; keyboard slot routing still works with defaults."
+        local lines = { "Current active action keys:" }
+        for slot = 1, 12 do
+            local keys = self:GetCurrentActionKeys(slot)
+            lines[#lines + 1] = "Slot " .. slot .. ": " .. (#keys > 0 and table.concat(keys, ", ") or "Not bound")
+        end
+        return table.concat(lines, "\n")
     end
 
     local style = GPX:GetInputStyle(setup.deviceId)
-    local lines = {}
+    local lines = { "Current active action keys:" }
+    for slot = 1, 12 do
+        local keys = self:GetCurrentActionKeys(slot)
+        lines[#lines + 1] = "Slot " .. slot .. ": " .. (#keys > 0 and table.concat(keys, ", ") or "Not bound")
+    end
+    lines[#lines + 1] = "Configured profile:"
 
     if GPX:IsControllerEnabled() then
         if setup.jumpKey and setup.jumpKey ~= "" then
@@ -2563,7 +3206,16 @@ function UI:Refresh()
         self.frame.buttons.lockBar:SetText((GPX.db.ui.visualBar.locked ~= false) and "Layout Edit: Off" or "Layout Edit: On")
     end
     if self.frame.buttons and self.frame.buttons.buttonEdit and GPX.db and GPX.db.ui and GPX.db.ui.visualBar then
-        self.frame.buttons.buttonEdit:SetText((GPX.db.ui.visualBar.buttonLocked ~= false) and "Button Edit: Off" or "Button Edit: On")
+        self.frame.buttons.buttonEdit:SetText((GPX.db.ui.visualBar.buttonLocked ~= false) and "Button Lock: On" or "Button Lock: Off")
+    end
+    if self.frame.buttons and self.frame.buttons.playerFrame and GPX.UnitFrames then
+        self.frame.buttons.playerFrame:SetText(GPX.UnitFrames:IsEnabled() and "Player Frame: On" or "Player Frame: Off")
+        GPX.UnitFrames:Update()
+    end
+    if self.frame.unitButtons and GPX.UnitFrames and GPX.UnitFrames.IsOtherFrameEnabled then
+        for key, button in pairs(self.frame.unitButtons) do
+            button:SetText(button.unitLabel .. (GPX.UnitFrames:IsOtherFrameEnabled(key) and ": On" or ": Off"))
+        end
     end
     if self.frame.buttons and self.frame.buttons.toggleBags and GPX.db and GPX.db.ui and GPX.db.ui.actionButtons then
         local cfg = GPX.db.ui.actionButtons
@@ -2571,9 +3223,9 @@ function UI:Refresh()
     end
     if not self.captureField and self.frame.inputHint then
         if GPX:IsControllerEnabled() then
-            self.frame.inputHint:SetText("Controller mode: capture keys to sync displayed labels and optional overrides.")
+            self.frame.inputHint:SetText("Current mapped keyboard keys are shown. Click a slot to change its mapping.")
         else
-            self.frame.inputHint:SetText("Action 1-12 and Mod 1-3 keys shown below. Caution: changing these also updates your main action bar bindings in-game.")
+            self.frame.inputHint:SetText("Current action keys are shown below. Click a slot to change its mapping.")
         end
     end
     self:RefreshUtilityButtons()
